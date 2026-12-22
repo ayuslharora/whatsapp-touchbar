@@ -1,5 +1,13 @@
 # WhatsApp Touch Bar
 
+<p>
+  <img alt="macOS 26+" src="https://img.shields.io/badge/macOS-26%2B-141413">
+  <img alt="Touch Bar MacBook Pro" src="https://img.shields.io/badge/Touch%20Bar-MacBook%20Pro-141413">
+  <img alt="Swift, no dependencies" src="https://img.shields.io/badge/Swift-no%20dependencies-2f8f5b">
+  <img alt="Suggested replies are made on your Mac" src="https://img.shields.io/badge/replies-made%20on%20your%20Mac-2f8f5b">
+  <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-141413">
+</p>
+
 **WhatsApp on your MacBook Pro's Touch Bar.** Tap a reply, fix your grammar, answer a call or
 get the point of a long announcement, without reaching for the mouse.
 
@@ -7,6 +15,16 @@ get the point of a long announcement, without reaching for the mouse.
 
 It opens when WhatsApp opens and quits when WhatsApp quits. While you're in another app you keep
 your normal Touch Bar, unless a WhatsApp call comes in.
+
+**Install it** by pasting this line into Terminal (you need [Homebrew](https://brew.sh)):
+
+```sh
+brew install ayuslharora/tap/whatsapp-touchbar && brew services start whatsapp-touchbar
+```
+
+Then open WhatsApp and [allow the app in System Settings](#install).
+
+[Features](#what-you-get) · [What you need](#what-you-need) · [Install](#install) · [Privacy](#privacy) · [Uninstall](#uninstall)
 
 > An unofficial, independent project. It is not affiliated with, endorsed by or supported by
 > WhatsApp or Meta.
@@ -69,7 +87,7 @@ choose **For me** or **For everyone**.
 
 - A **MacBook Pro with a Touch Bar**, running **macOS 26 or later**.
 - **WhatsApp for Mac**, set to English. The app finds buttons and messages by their English names.
-- Apple's **Command Line Tools** for macOS 26, to build it: `xcode-select --install`.
+- Apple's **Command Line Tools** for macOS 26, because the app is built on your Mac: `xcode-select --install`.
 
 Two features need a little more:
 
@@ -80,19 +98,35 @@ Two features need a little more:
 
 ## Install
 
+**1. Install it** with [Homebrew](https://brew.sh):
+
+```sh
+brew install ayuslharora/tap/whatsapp-touchbar && brew services start whatsapp-touchbar
+```
+
+**2. Open WhatsApp.** The app opens with it, now and every time.
+
+**3. Allow it** in **System Settings → Privacy & Security → Accessibility → WhatsAppTouchBar**. It
+uses this to read the open chat and to press WhatsApp's buttons for you.
+
+`brew services` only tells macOS to open the app when WhatsApp opens. Nothing runs while WhatsApp is
+closed. To update, run `brew upgrade whatsapp-touchbar`. macOS may then need you to remove the app
+from the Accessibility list and add it again.
+
+<details>
+<summary>Building it from source</summary>
+
 ```sh
 git clone https://github.com/ayuslharora/whatsapp-touchbar && cd whatsapp-touchbar
 make install
 ```
 
-Then open WhatsApp and allow the app in **System Settings → Privacy & Security → Accessibility →
-WhatsAppTouchBar**. It uses this to read the open chat and to press WhatsApp's buttons for you.
-
-`make install` puts the app in `~/Applications` and adds one small launch agent, which lets macOS
-open the app when WhatsApp opens. To update, run `git pull` and `make install` again.
+This puts the app in `~/Applications` and sets it to open with WhatsApp. To update, run `git pull` and
+`make install` again. Use either this or Homebrew, not both.
+</details>
 
 <details>
-<summary>Keeping the permission across updates</summary>
+<summary>Keeping the permission when you build from source</summary>
 
 macOS ties Accessibility to an app's signature. If your keychain has a code-signing certificate named
 `ClaudeTouchBar Local Signing` (self-signed is fine), `make` uses it and the permission survives every
@@ -128,10 +162,11 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 ## Uninstall
 
 ```sh
-make uninstall
+brew services stop whatsapp-touchbar && brew uninstall whatsapp-touchbar
+tccutil reset Accessibility dev.local.WhatsAppTouchBar
 ```
 
-This removes the app, its launch agent and its Accessibility permission.
+If you built it from source, run `make uninstall` instead.
 
 ## For developers
 
@@ -144,4 +179,6 @@ $APP --selftest       # checks the logic, without touching WhatsApp
 $APP --preview call   # shows one layout for 2 seconds; also: writing, styles, ringing, readonly
 ```
 
-WhatsApp is a trademark of its owner. The name is used here only to say what the app works with.
+## Licence
+
+[MIT](LICENSE). WhatsApp is a trademark of its owner. The name is used here only to say what the app works with.
