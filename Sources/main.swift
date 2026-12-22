@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var up = false          // our bar is on the Touch Bar
     private var keys: Any?
     private var timer: Timer?
+    private var callTimer: Timer?, checkingCall = false
 
     func applicationDidFinishLaunching(_ note: Notification) {
         guard Presenter.isAvailable else { NSApp.terminate(nil); return }
@@ -90,9 +91,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // Without a message box, wait for a second look: switching chats hides it for a moment.
                 self.useless = now.draft == nil && now.call == nil && !self.bar.busy ? self.useless + 1 : 0
                 if self.useless != 1 { self.bar.update(now) }
+                self.watchCall(now.call != nil)
                 // Nothing to offer at all (no chat is open): your normal Touch Bar comes back.
                 self.raise(self.useless < 2 || now.readOnly)
                 if self.again { self.again = false; self.look() }
+            }
+        }
+    }
+
+    /// During a call, looks at just the call three times a second, so muting in WhatsApp shows here quickly.
+    private func watchCall(_ on: Bool) {
+        guard on != (callTimer != nil) else { return }
+        callTimer?.invalidate(); callTimer = nil
+        guard on else { return }
+        callTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+            guard let self, !self.checkingCall else { return }
+            guard self.shown else { self.watchCall(false); return }
+            self.checkingCall = true
+            WhatsApp.queue.async {
+                let call = WhatsApp.call()
+                DispatchQueue.main.async {
+                    self.checkingCall = false
+                    if let call, self.shown { self.bar.follow(call) } else { self.watchCall(false) }     // the next full look tidies up
+                }
             }
         }
     }
@@ -131,6 +152,8 @@ if CommandLine.arguments.contains("--time") {                  // how long one l
         let t = Date(); _ = WhatsApp.call(); let d = WhatsApp.draft(); let b = WhatsApp.bubbles()
         print("chat open:", d != nil, "| messages:", b.count, "| readable:", b.filter { $0.message.text != nil }.count, "| mine:", b.filter(\.message.mine).count, "|", Int(Date().timeIntervalSince(t) * 1000), "ms")
     }
+    let t = Date(); for _ in 0..<10 { _ = WhatsApp.call() }
+    print("one look at the call:", Int(Date().timeIntervalSince(t) * 100), "ms")
     exit(0)
 }
 if CommandLine.arguments.contains("--wait-readonly") {         // waits for a chat you can't write in; prints no text

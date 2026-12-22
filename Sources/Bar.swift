@@ -71,6 +71,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     // What is going on. Main thread only.
     private var call: WhatsApp.Call?
     private var ringingSince: Date?
+    private var micTap: (muted: Bool, until: Date)?     // what the last tap asked for, until WhatsApp shows it
     private let incoming = NSTextField(labelWithString: ""), muteFor = NSTextField(labelWithString: "Mute for")
     private let bell = Magic(.ringing, width: 26)
     private var draft = ""
@@ -111,7 +112,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         views["again"] = Pill("Change it", symbol: "sparkles", width: 124) { [unowned self] in fixed = nil; choosing = true; layOut() }
 
         let gone = "Not available right now"
-        mute = Pill("Mute", symbol: "mic.fill", width: 108) { [unowned self] in run { WhatsApp.toggleMic() ? nil : gone } }
+        mute = Pill("Mute", symbol: "mic.fill", width: 108) { [unowned self] in tapMic() }
         camera = Pill("Camera on", symbol: "video.fill", width: 134) { [unowned self] in run { WhatsApp.toggleCamera() ? nil : gone } }
         views["incoming"] = incoming; views["muteFor"] = muteFor; views["bell"] = bell
         views["decline"] = Pill("Decline", symbol: "phone.down.fill", tint: Bar.red, width: 150) { [unowned self] in answer(.decline) }
@@ -213,14 +214,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     struct Look { var call: WhatsApp.Call?; var draft: String?; var recent: [Message] = []; var atEnd = true; var readOnly = false }
 
     func update(_ now: Look) {
-        if now.call != call {
-            call = now.call
-            if let c = now.call {
-                mute.show(c.muted ? "Unmute" : "Mute", c.muted ? "mic.slash.fill" : "mic.fill", on: c.muted)
-                camera.show(c.cameraOff ? "Camera on" : "Camera off", c.cameraOff ? "video.fill" : "video.slash.fill")
-                share.show(c.sharing ? "Stop" : "Share", "rectangle.on.rectangle", on: c.sharing)
-            }
-        }
+        follow(now.call)
         // The newest message with words in it. A new one closes what was open for the old one.
         let newest = now.recent.last { $0.text != nil && !$0.isNote }
         if now.readOnly != readOnly || newest != announcement {
@@ -233,6 +227,43 @@ final class Bar: NSObject, NSTouchBarDelegate {
         suggestWords(atEnd: now.atEnd)
         suggestReplies(now.recent)
         layOut()
+    }
+
+    var isMuted: Bool { call?.muted ?? false }
+
+    /// Shows how the call stands. Just after a tap WhatsApp still reports the old state, so the tap wins for a moment.
+    func follow(_ seen: WhatsApp.Call?) {
+        var now = seen
+        if let tap = micTap {
+            if now == nil || now!.muted == tap.muted || Date() > tap.until { micTap = nil } else { now!.muted = tap.muted }
+        }
+        guard now != call else { return }
+        call = now
+        if let c = now {
+            mute.show(c.muted ? "Unmute" : "Mute", c.muted ? "mic.slash.fill" : "mic.fill", on: c.muted)
+            camera.show(c.cameraOff ? "Camera on" : "Camera off", c.cameraOff ? "video.fill" : "video.slash.fill")
+            share.show(c.sharing ? "Stop" : "Share", "rectangle.on.rectangle", on: c.sharing)
+        }
+        layOut()
+    }
+
+    /// The button changes at once; if WhatsApp then disagrees, it goes back to what WhatsApp says.
+    func expectMic(muted: Bool, for seconds: Double = 1.5) {
+        guard var c = call else { return }
+        c.muted = muted
+        micTap = nil
+        follow(c)
+        micTap = (muted, Date().addingTimeInterval(seconds))
+    }
+
+    private func tapMic() {
+        guard call != nil, allowed() else { return }
+        expectMic(muted: !isMuted)
+        run { [weak self] in
+            if WhatsApp.toggleMic() { return nil }
+            DispatchQueue.main.async { self?.micTap = nil }
+            return "Not available right now"
+        }
     }
 
     /// A call is ringing, or has stopped ringing.
