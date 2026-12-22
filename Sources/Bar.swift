@@ -4,10 +4,10 @@ final class Pill: NSButton {
     private let handler: () -> Void
     private let tint: NSColor, ink: NSColor
     /// `quiet` is for buttons you rarely need: darker, with a grey sign.
-    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, quiet: Bool = false, width: CGFloat? = nil, handler: @escaping () -> Void) {
+    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, ink: NSColor? = nil, quiet: Bool = false, width: CGFloat? = nil, handler: @escaping () -> Void) {
         self.handler = handler
         self.tint = tint ?? NSColor(white: quiet ? 0.13 : 0.22, alpha: 1)
-        ink = quiet ? NSColor(white: 0.68, alpha: 1) : .white
+        self.ink = ink ?? (quiet ? NSColor(white: 0.68, alpha: 1) : .white)
         super.init(frame: .zero)
         bezelStyle = .rounded; imageHugsTitle = true
         target = self; action = #selector(fire)
@@ -40,6 +40,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     enum Mode: Equatable { case readOnly, muting, summing, summary, empty, thinking, writing, styles, fixing, fixed, notice, ringing, deleting, deletingMine, call }
 
     private static let green = NSColor(red: 0.07, green: 0.55, blue: 0.33, alpha: 1)
+    private static let redText = NSColor(red: 1.0, green: 0.36, blue: 0.33, alpha: 1)
     private static let red = NSColor(red: 0.80, green: 0.18, blue: 0.16, alpha: 1)
     private static let layouts: [Mode: [String]] = [
         .readOnly: ["read", "short", "flex", "quiet"],
@@ -120,8 +121,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
             }
         }
         views["deleteWhat"] = deleteWhat
-        views["deleteMe"] = Pill("For me", tint: Bar.red, width: 120) { [unowned self] in answerDelete("delete for me") }
-        views["deleteAll"] = Pill("For everyone", tint: Bar.red, width: 140) { [unowned self] in answerDelete("delete for everyone") }
+        views["deleteMe"] = Pill("For me", ink: Bar.redText, width: 120) { [unowned self] in answerDelete("delete for me") }
+        views["deleteAll"] = Pill("For everyone", ink: Bar.redText, width: 140) { [unowned self] in answerDelete("delete for everyone") }
         views["deleteNot"] = Pill("", symbol: "xmark", quiet: true, width: 48) { [unowned self] in answerDelete("cancel") }
 
         views["fix"] = Pill("Fix", symbol: "sparkles", width: 84) { [unowned self] in tapFix() }
