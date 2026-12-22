@@ -4,7 +4,7 @@ import AppKit
 /// Thinking of replies: three dots rise in turn beside a calmer sweep.
 /// Core Animation does the moving, so the app itself stays idle.
 final class Magic: NSView {
-    enum Style { case fixing, thinking }
+    enum Style { case fixing, thinking, ringing }
     private let style: Style, width: CGFloat
     private static let green = NSColor(red: 0.20, green: 0.83, blue: 0.50, alpha: 1)
     private static let mint = NSColor(red: 0.72, green: 1.0, blue: 0.86, alpha: 1)
@@ -16,7 +16,7 @@ final class Magic: NSView {
         wantsLayer = true
         widthAnchor.constraint(equalToConstant: width).isActive = true
         heightAnchor.constraint(equalToConstant: 30).isActive = true
-        setAccessibilityElement(true); setAccessibilityRole(.staticText); setAccessibilityLabel(style == .fixing ? "Fixing your message" : "Thinking of a reply")
+        setAccessibilityElement(true); setAccessibilityRole(.staticText); setAccessibilityLabel(["Fixing your message", "Thinking of a reply", "Incoming call"][style == .fixing ? 0 : style == .thinking ? 1 : 2])
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -24,6 +24,7 @@ final class Magic: NSView {
         stop()
         let words = draft.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         CATransaction.begin(); CATransaction.setDisableActions(true)
+        if style == .ringing { addPhone(); CATransaction.commit(); return }
         if style == .fixing { addWand() } else { addDots() }
         let length = addText(words)
         if style == .fixing { addSparks(over: length) }
@@ -35,6 +36,19 @@ final class Magic: NSView {
     private static func forever(_ a: CAAnimation) -> CAAnimation {
         a.duration = sweep; a.repeatCount = .infinity; a.isRemovedOnCompletion = false
         return a
+    }
+
+    /// A phone that shakes twice, then rests.
+    private func addPhone() {
+        let look = NSImage.SymbolConfiguration(pointSize: 16, weight: .medium).applying(.init(paletteColors: [Magic.green]))
+        guard let image = NSImage(systemSymbolName: "phone.fill", accessibilityDescription: nil)?.withSymbolConfiguration(look) else { return }
+        let phone = CALayer()
+        phone.contents = image.layerContents(forContentsScale: 2); phone.contentsScale = 2
+        phone.bounds = CGRect(origin: .zero, size: image.size); phone.position = CGPoint(x: 11, y: 15)
+        let shake = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        shake.values = [0, 0.22, -0.22, 0.22, -0.22, 0.1, 0, 0]; shake.keyTimes = [0, 0.06, 0.13, 0.20, 0.27, 0.34, 0.40, 1]
+        phone.add(Magic.forever(shake), forKey: nil)
+        layer?.addSublayer(phone)
     }
 
     private func addWand() {

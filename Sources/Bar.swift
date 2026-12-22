@@ -2,11 +2,14 @@ import AppKit
 
 final class Pill: NSButton {
     private let handler: () -> Void
-    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, width: CGFloat? = nil, handler: @escaping () -> Void) {
+    private let tint: NSColor, ink: NSColor
+    /// `quiet` is for buttons you rarely need: darker, with a grey sign.
+    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, quiet: Bool = false, width: CGFloat? = nil, handler: @escaping () -> Void) {
         self.handler = handler
+        self.tint = tint ?? NSColor(white: quiet ? 0.13 : 0.22, alpha: 1)
+        ink = quiet ? NSColor(white: 0.68, alpha: 1) : .white
         super.init(frame: .zero)
         bezelStyle = .rounded; imageHugsTitle = true
-        bezelColor = tint ?? NSColor(white: 0.22, alpha: 1)
         target = self; action = #selector(fire)
         lineBreakMode = .byTruncatingTail
         if let width { widthAnchor.constraint(equalToConstant: width).isActive = true }
@@ -15,11 +18,14 @@ final class Pill: NSButton {
     required init?(coder: NSCoder) { fatalError() }
     @objc private func fire() { handler() }
 
-    func show(_ title: String, _ symbol: String?) {
+    /// `on` turns the button light, for something that is switched on right now: muted, sharing, reading.
+    func show(_ title: String, _ symbol: String?, on: Bool = false) {
+        let ink = on ? NSColor.black : self.ink
+        bezelColor = on ? NSColor(white: 0.92, alpha: 1) : tint
         attributedTitle = NSAttributedString(string: title, attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white])
+            .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: ink])
         image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: title) }?
-            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [.white])))
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [ink])))
         imagePosition = image == nil ? .noImage : title.isEmpty ? .imageOnly : .imageLeading
     }
 }
@@ -36,7 +42,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private static let red = NSColor(red: 0.80, green: 0.18, blue: 0.16, alpha: 1)
     private static let layouts: [Mode: [String]] = [
         .readOnly: ["read", "short", "flex", "quiet"],
-        .muting: ["quiet8", "quietWeek", "quietAlways", "flex", "quietBack"],
+        .muting: ["muteFor", "quiet8", "quietWeek", "quietAlways", "flex", "quietBack"],
         .summing: ["summing"],
         .summary: ["summary", "flex", "summaryBack"],
         .empty: ["delete", "flex", "ideas"],
@@ -46,7 +52,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         .fixed: ["undoFix", "again", "flex", "sendFixed"],
         .fixing: ["magic"],
         .notice: ["notice"],
-        .ringing: ["incoming", "flex", "decline", "answer"],
+        .ringing: ["bell", "incoming", "flex", "decline", "answer"],
         .call: ["mute", "camera", "share", "flex", "end"],
     ]
 
@@ -65,7 +71,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
     // What is going on. Main thread only.
     private var call: WhatsApp.Call?
     private var ringingSince: Date?
-    private let incoming = NSTextField(labelWithString: "WhatsApp call")
+    private let incoming = NSTextField(labelWithString: ""), muteFor = NSTextField(labelWithString: "Mute for")
+    private let bell = Magic(.ringing, width: 26)
     private var draft = ""
     private var choosing = false
     private var fixed: (before: String, after: String)?
@@ -93,26 +100,26 @@ final class Bar: NSObject, NSTouchBarDelegate {
         views["ideas"] = row(ideaKeys, width: 570)
         views["words"] = row(wordKeys, width: 430)
 
-        views["delete"] = Pill("", symbol: "trash.fill", width: 44) { [unowned self] in run { WhatsApp.openDeleteChoice() } }
+        views["delete"] = Pill("", symbol: "trash.fill", quiet: true, width: 44) { [unowned self] in run { WhatsApp.openDeleteChoice() } }
 
         views["fix"] = Pill("Fix", symbol: "sparkles", width: 84) { [unowned self] in tapFix() }
         views["send"] = Pill("", symbol: "paperplane.fill", tint: Bar.green, width: 64) { [unowned self] in send() }
         views["sendFixed"] = Pill("Send", symbol: "paperplane.fill", tint: Bar.green, width: 100) { [unowned self] in send() }
-        for s in Fixer.styles { views[s.name] = Pill(s.name, tint: s.note.isEmpty ? Bar.green : nil, width: 98) { [unowned self] in fix(note: s.note) } }
-        views["back"] = Pill("", symbol: "xmark", width: 48) { [unowned self] in choosing = false; layOut() }
+        for s in Fixer.styles { views[s.name] = Pill(s.name, symbol: s.note.isEmpty ? "sparkles" : nil, width: 98) { [unowned self] in fix(note: s.note) } }
+        views["back"] = Pill("", symbol: "xmark", quiet: true, width: 48) { [unowned self] in choosing = false; layOut() }
         views["undoFix"] = Pill("Undo", symbol: "arrow.uturn.backward", width: 110) { [unowned self] in undoFix() }
         views["again"] = Pill("Change it", symbol: "sparkles", width: 124) { [unowned self] in fixed = nil; choosing = true; layOut() }
 
         let gone = "Not available right now"
         mute = Pill("Mute", symbol: "mic.fill", width: 108) { [unowned self] in run { WhatsApp.toggleMic() ? nil : gone } }
         camera = Pill("Camera on", symbol: "video.fill", width: 134) { [unowned self] in run { WhatsApp.toggleCamera() ? nil : gone } }
-        views["incoming"] = incoming
+        views["incoming"] = incoming; views["muteFor"] = muteFor; views["bell"] = bell
         views["decline"] = Pill("Decline", symbol: "phone.down.fill", tint: Bar.red, width: 150) { [unowned self] in answer(.decline) }
         views["answer"] = Pill("Accept", symbol: "phone.fill", tint: Bar.green, width: 150) { [unowned self] in answer(.accept) }
         share = menu("Share", "rectangle.on.rectangle", ["start_screen_sharing", "stop_screen_sharing"], "Call", width: 96, fail: gone)
         views["mute"] = mute; views["camera"] = camera; views["share"] = share
         views["end"] = menu("End", "phone.down.fill", ["end_call"], "Call", width: 96, tint: Bar.red, fail: gone)
-        read = Pill("Read aloud", symbol: "speaker.wave.2.fill", tint: Bar.green, width: 140) { [unowned self] in toggleReading() }
+        read = Pill("Read aloud", symbol: "speaker.wave.2.fill", width: 140) { [unowned self] in toggleReading() }
         reader.onEnd = { [unowned self] in read.show("Read aloud", "speaker.wave.2.fill") }
         views["read"] = read
         views["short"] = Pill("Short version", symbol: "text.alignleft", width: 150) { [unowned self] in shorten() }
@@ -120,12 +127,13 @@ final class Bar: NSObject, NSTouchBarDelegate {
         for (name, title, id) in [("quiet8", "8 hours", "8_hours"), ("quietWeek", "1 week", "1_week"), ("quietAlways", "Always", "always")] {
             views[name] = Pill(title, width: 110) { [unowned self] in silence(id, title) }
         }
-        for name in ["quietBack", "summaryBack"] { views[name] = Pill("", symbol: "xmark", width: 48) { [unowned self] in panel = .none; layOut() } }
+        for name in ["quietBack", "summaryBack"] { views[name] = Pill("", symbol: "xmark", quiet: true, width: 48) { [unowned self] in panel = .none; layOut() } }
         views["summing"] = summing; views["summary"] = summary
-        for l in [notice, summary, incoming] {
+        for l in [notice, summary, incoming, muteFor] {
             l.font = .systemFont(ofSize: 14, weight: .medium); l.textColor = .white; l.lineBreakMode = .byTruncatingTail
-            l.widthAnchor.constraint(lessThanOrEqualToConstant: l === summary ? 590 : 640).isActive = true
+            l.widthAnchor.constraint(lessThanOrEqualToConstant: l === summary ? 590 : l === incoming ? 290 : 640).isActive = true
         }
+        muteFor.textColor = NSColor(white: 0.68, alpha: 1)
         views["magic"] = magic; views["thinking"] = pondering; views["notice"] = notice
         let blank = NSView(); blank.widthAnchor.constraint(equalToConstant: 1).isActive = true
         views["blank"] = blank
@@ -169,10 +177,23 @@ final class Bar: NSObject, NSTouchBarDelegate {
             : readOnly ? [.none: .readOnly, .muting: .muting, .summing: .summing, .summary: .summary][panel]!
             : draft.isEmpty ? (thinking ? .thinking : .empty) : choosing ? .styles : fixed != nil ? .fixed : .writing
         guard now != mode else { return }
+        let before = Set(Bar.layouts[mode]!)
         mode = now
+        if now == .ringing { bell.start("") } else { bell.stop() }
         if now == .summing { summing.start("Finding the main point") } else { summing.stop() }
         if now == .thinking { pondering.start("Thinking of a reply") } else { pondering.stop() }
         touchBar.defaultItemIdentifiers = Bar.ids(Bar.layouts[now]!)
+        fadeIn(Bar.layouts[now]!.filter { !before.contains($0) }.compactMap { views[$0] })
+    }
+
+    /// Eases new things in, so a change of layout doesn't flicker. They can be tapped from the start.
+    private func fadeIn(_ new: [NSView]) {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        new.forEach { $0.alphaValue = 0.15 }
+        NSAnimationContext.runAnimationGroup { c in
+            c.duration = 0.18
+            new.forEach { $0.animator().alphaValue = 1 }
+        }
     }
 
     func say(_ text: String, for seconds: Double = 2) {
@@ -195,9 +216,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
         if now.call != call {
             call = now.call
             if let c = now.call {
-                mute.show(c.muted ? "Unmute" : "Mute", c.muted ? "mic.slash.fill" : "mic.fill")
+                mute.show(c.muted ? "Unmute" : "Mute", c.muted ? "mic.slash.fill" : "mic.fill", on: c.muted)
                 camera.show(c.cameraOff ? "Camera on" : "Camera off", c.cameraOff ? "video.fill" : "video.slash.fill")
-                share.show(c.sharing ? "Stop" : "Share", "rectangle.on.rectangle")
+                share.show(c.sharing ? "Stop" : "Share", "rectangle.on.rectangle", on: c.sharing)
             }
         }
         // The newest message with words in it. A new one closes what was open for the old one.
@@ -215,9 +236,10 @@ final class Bar: NSObject, NSTouchBarDelegate {
     }
 
     /// A call is ringing, or has stopped ringing.
-    func ring(_ on: Bool) {
-        guard on != (ringingSince != nil) else { return }
-        ringingSince = on ? Date() : nil
+    func ring(_ who: String?) {
+        if let who, incoming.stringValue != who { incoming.stringValue = who }
+        guard (who != nil) != (ringingSince != nil) else { return }
+        ringingSince = who == nil ? nil : Date()
         layOut()
     }
 
@@ -302,7 +324,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private func toggleReading() {
         if reader.isReading { reader.stop(); return }
         guard let text = announcement?.text else { say("No written message in view"); return }
-        read.show("Stop", "stop.fill")
+        read.show("Stop", "stop.fill", on: true)
         reader.start(text)
     }
 
@@ -378,7 +400,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "fixing": draft = "x"; working = true; magic.start("bro i was thinking we should do the goa trip in january only")
         case "fixed": draft = "x"; fixed = ("", "x")
         case "call": call = .init(cameraOff: true)
-        case "ringing": ringingSince = Date()
+        case "muted": update(Look(call: .init(muted: true, cameraOff: true)))
+        case "reading": readOnly = true; read.show("Stop", "stop.fill", on: true)
+        case "ringing": ring("Asha Rao, voice call")
         default: ideas = Replies.instant(for: "happy birthday")!; label(ideaKeys, ideas)
         }
         layOut()

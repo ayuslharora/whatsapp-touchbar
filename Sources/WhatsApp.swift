@@ -197,7 +197,7 @@ enum WhatsApp {
     }
 
     /// The two buttons of a ringing call, in WhatsApp's call window or on its notification. Nil unless both are there.
-    private static func ringingButtons() -> (accept: () -> Bool, decline: () -> Bool)? {
+    private static func ringingButtons() -> (who: String, accept: () -> Bool, decline: () -> Bool)? {
         for w in callWindows() {
             var yes: AXUIElement?, no: AXUIElement?
             _ = search(w) { e in
@@ -209,12 +209,12 @@ enum WhatsApp {
                 }
                 return yes != nil && no != nil
             }
-            if let yes, let no { return ({ press(yes) }, { press(no) }) }
+            if let yes, let no { return (caller(from: text(w, kAXTitleAttribute)), { press(yes) }, { press(no) }) }
         }
         guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.notificationcenterui").first?.processIdentifier else { return nil }
         let center = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(center, 1)
-        var found: (accept: () -> Bool, decline: () -> Bool)?
+        var found: (who: String, accept: () -> Bool, decline: () -> Bool)?
         for w in get(center, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
             _ = search(w) { e in
                 guard text(e, kAXSubroleAttribute).hasPrefix("AXNotificationCenter"), text(e, kAXDescriptionAttribute).hasPrefix("WhatsApp") else { return false }
@@ -228,7 +228,7 @@ enum WhatsApp {
                     }
                 }
                 guard let yes = action(.accept), let no = action(.decline) else { return false }
-                found = ({ AXUIElementPerformAction(e, yes as CFString) == .success }, { AXUIElementPerformAction(e, no as CFString) == .success })
+                found = ("WhatsApp call", { AXUIElementPerformAction(e, yes as CFString) == .success }, { AXUIElementPerformAction(e, no as CFString) == .success })
                 return true
             }
             if found != nil { return found }
@@ -236,7 +236,20 @@ enum WhatsApp {
         return nil
     }
 
-    static func isRinging() -> Bool { ringingButtons() != nil }
+    /// Who is calling, or nil when nothing rings.
+    static func ringing() -> String? { ringingButtons()?.who }
+
+    /// The window is called "Asha Rao - WhatsApp voice call".
+    static func caller(from title: String) -> String {
+        let plain = title.filter { !$0.unicodeScalars.allSatisfy { $0.properties.generalCategory == .format } }
+        for kind in ["voice", "video"] {
+            for (end, says) in [(" - WhatsApp \(kind) call", "\(kind) call"), (" - group \(kind) call", "group \(kind) call")] where plain.hasSuffix(end) {
+                let name = plain.dropLast(end.count).trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty { return "\(name), \(says)" }
+            }
+        }
+        return "WhatsApp call"
+    }
 
     /// Only ever called from the Accept and Decline buttons.
     static func answer(_ a: Answer) -> Bool {
@@ -245,7 +258,7 @@ enum WhatsApp {
             guard let b = ringingButtons() else { return attempt > 0 }
             if attempt == 1 { app?.activate(); usleep(400_000) }
             _ = a == .accept ? b.accept() : b.decline()
-            for _ in 0..<8 { usleep(150_000); if !isRinging() { return true } }
+            for _ in 0..<8 { usleep(150_000); if ringing() == nil { return true } }
         }
         return false
     }

@@ -68,13 +68,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         checking = true
         let front = shown
         WhatsApp.queue.async { [weak self] in
-            let ringing = WhatsApp.isRinging()
-            guard front, !ringing else {        // behind another app, only a call matters
+            let ringing = WhatsApp.ringing()
+            guard front, ringing == nil else {        // behind another app, only a call matters
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.checking = false
                     self.bar.ring(ringing)
-                    if ringing { self.useless = 0; self.raise(true) } else if !self.shown { self.raise(false) }
+                    if ringing != nil { self.useless = 0; self.raise(true) } else if !self.shown { self.raise(false) }
                     if self.again { self.again = false; self.look() }
                 }
                 return
@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.checking = false
-                self.bar.ring(false)
+                self.bar.ring(nil)
                 guard self.shown else { self.raise(false); return }
                 // Without a message box, wait for a second look: switching chats hides it for a moment.
                 self.useless = now.draft == nil && now.call == nil && !self.bar.busy ? self.useless + 1 : 0

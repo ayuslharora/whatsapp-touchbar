@@ -63,6 +63,8 @@ func selfTest() -> Never {
     check("decline", WhatsApp.answer(id: "CallUI_DeclineButton", name: ""), .decline)
     check("not end & accept", WhatsApp.answer(id: "CallUI_EndAcceptButton", name: "End & accept"), nil)
     check("not a video switch", WhatsApp.answer(id: "CallUI_AVAcceptButton", name: "Accept video switch"), nil)
+    check("caller", WhatsApp.caller(from: "\u{200E}Asha Rao - \u{200E}WhatsApp voice call"), "Asha Rao, voice call")
+    check("unknown caller", WhatsApp.caller(from: "WhatsApp"), "WhatsApp call")
     check("no rule", Replies.instant(for: "The meeting moved to Friday"), nil)
     check("tidy", Replies.tidy("1. Sure!\n2. \"Not today\"\n- When?"), ["Sure!", "Not today", "When?"])
     check("refusal", Replies.tidy("Sorry, I can't assist with that."), [])
