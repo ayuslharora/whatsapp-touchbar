@@ -33,10 +33,11 @@ final class Pill: NSButton {
 /// Message box empty: delete · three reply ideas.
 /// Writing: Fix · three words · Send.   After Fix: the styles.   After a rewrite: Undo · Change it · Send.
 /// Where only admins can write: Read aloud · Short version · Mute.
+/// While WhatsApp asks who to delete a message for: For me · For everyone · Cancel.
 /// When a call comes in, whichever app is in front: Decline · Accept.
 /// In a call: Mute · Camera · Share · End.
 final class Bar: NSObject, NSTouchBarDelegate {
-    enum Mode: Equatable { case readOnly, muting, summing, summary, empty, thinking, writing, styles, fixing, fixed, notice, ringing, call }
+    enum Mode: Equatable { case readOnly, muting, summing, summary, empty, thinking, writing, styles, fixing, fixed, notice, ringing, deleting, deletingMine, call }
 
     private static let green = NSColor(red: 0.07, green: 0.55, blue: 0.33, alpha: 1)
     private static let red = NSColor(red: 0.80, green: 0.18, blue: 0.16, alpha: 1)
@@ -52,6 +53,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
         .fixed: ["undoFix", "again", "flex", "sendFixed"],
         .fixing: ["magic"],
         .notice: ["notice"],
+        .deleting: ["deleteWhat", "flex", "deleteMe", "deleteAll", "deleteNot"],
+        .deletingMine: ["deleteWhat", "flex", "deleteMe", "deleteNot"],
         .ringing: ["bell", "incoming", "flex", "decline", "answer"],
         .call: ["mute", "camera", "share", "flex", "end"],
     ]
@@ -71,6 +74,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
     // What is going on. Main thread only.
     private var call: WhatsApp.Call?
     private var ringingSince: Date?
+    private var question: WhatsApp.DeleteQuestion?, askedAt = Date()
+    var lookAgain: () -> Void = {}
+    private let deleteWhat = NSTextField(labelWithString: "Delete this message?")
     private var micTap: (muted: Bool, until: Date)?     // what the last tap asked for, until WhatsApp shows it
     private let incoming = NSTextField(labelWithString: ""), muteFor = NSTextField(labelWithString: "Mute for")
     private let bell = Magic(.ringing, width: 26)
@@ -90,6 +96,11 @@ final class Bar: NSObject, NSTouchBarDelegate {
             let p = Pill(title, symbol: symbol, tint: tint, width: width) { [unowned self] in choose(ids, in: place, fail: fail) }
             return p
         }
+        /// Tap to send, hold to schedule, as in WhatsApp.
+        func sender(_ title: String, width: CGFloat) -> HoldPill {
+            HoldPill(title, symbol: "paperplane.fill", heldSymbol: "clock.fill", tint: Bar.green, width: width,
+                     tap: { [unowned self] in send() }, hold: { [unowned self] in run { WhatsApp.openSchedule() } })
+        }
         func row(_ keys: [Pill], width: CGFloat) -> NSStackView {
             let r = NSStackView(views: keys)
             r.spacing = 8; r.distribution = .fillEqually
@@ -101,11 +112,21 @@ final class Bar: NSObject, NSTouchBarDelegate {
         views["ideas"] = row(ideaKeys, width: 570)
         views["words"] = row(wordKeys, width: 430)
 
-        views["delete"] = Pill("", symbol: "trash.fill", quiet: true, width: 44) { [unowned self] in run { WhatsApp.openDeleteChoice() } }
+        views["delete"] = Pill("", symbol: "trash.fill", quiet: true, width: 44) { [unowned self] in
+            run { [weak self] in
+                let problem = WhatsApp.openDeleteChoice()
+                for wait in [0.15, 0.5] { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self?.lookAgain() } }
+                return problem
+            }
+        }
+        views["deleteWhat"] = deleteWhat
+        views["deleteMe"] = Pill("For me", tint: Bar.red, width: 120) { [unowned self] in answerDelete("delete for me") }
+        views["deleteAll"] = Pill("For everyone", tint: Bar.red, width: 140) { [unowned self] in answerDelete("delete for everyone") }
+        views["deleteNot"] = Pill("", symbol: "xmark", quiet: true, width: 48) { [unowned self] in answerDelete("cancel") }
 
         views["fix"] = Pill("Fix", symbol: "sparkles", width: 84) { [unowned self] in tapFix() }
-        views["send"] = Pill("", symbol: "paperplane.fill", tint: Bar.green, width: 64) { [unowned self] in send() }
-        views["sendFixed"] = Pill("Send", symbol: "paperplane.fill", tint: Bar.green, width: 100) { [unowned self] in send() }
+        views["send"] = sender("", width: 64)
+        views["sendFixed"] = sender("Send", width: 100)
         for s in Fixer.styles { views[s.name] = Pill(s.name, symbol: s.note.isEmpty ? "sparkles" : nil, width: 98) { [unowned self] in fix(note: s.note) } }
         views["back"] = Pill("", symbol: "xmark", quiet: true, width: 48) { [unowned self] in choosing = false; layOut() }
         views["undoFix"] = Pill("Undo", symbol: "arrow.uturn.backward", width: 110) { [unowned self] in undoFix() }
@@ -130,7 +151,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
         for name in ["quietBack", "summaryBack"] { views[name] = Pill("", symbol: "xmark", quiet: true, width: 48) { [unowned self] in panel = .none; layOut() } }
         views["summing"] = summing; views["summary"] = summary
-        for l in [notice, summary, incoming, muteFor] {
+        for l in [notice, summary, incoming, muteFor, deleteWhat] {
             l.font = .systemFont(ofSize: 14, weight: .medium); l.textColor = .white; l.lineBreakMode = .byTruncatingTail
             l.widthAnchor.constraint(lessThanOrEqualToConstant: l === summary ? 590 : l === incoming ? 290 : 640).isActive = true
         }
@@ -174,9 +195,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
     }
 
     private func layOut() {
-        let now: Mode = noticeWork != nil ? .notice : ringingSince != nil ? .ringing : working ? .fixing : call != nil ? .call
+        let now: Mode = noticeWork != nil ? .notice : ringingSince != nil ? .ringing : question.map { $0.forEveryone ? .deleting : .deletingMine } ?? (working ? .fixing : call != nil ? .call
             : readOnly ? [.none: .readOnly, .muting: .muting, .summing: .summing, .summary: .summary][panel]!
-            : draft.isEmpty ? (thinking ? .thinking : .empty) : choosing ? .styles : fixed != nil ? .fixed : .writing
+            : draft.isEmpty ? (thinking ? .thinking : .empty) : choosing ? .styles : fixed != nil ? .fixed : .writing)
         guard now != mode else { return }
         let before = Set(Bar.layouts[mode]!)
         mode = now
@@ -211,9 +232,13 @@ final class Bar: NSObject, NSTouchBarDelegate {
     /// Showing something that shouldn't be cut off.
     var busy: Bool { working || noticeWork != nil }
 
-    struct Look { var call: WhatsApp.Call?; var draft: String?; var recent: [Message] = []; var atEnd = true; var readOnly = false }
+    struct Look { var call: WhatsApp.Call?; var draft: String?; var recent: [Message] = []; var atEnd = true; var readOnly = false; var question: WhatsApp.DeleteQuestion? = nil }
 
     func update(_ now: Look) {
+        if now.question != question {
+            if question == nil { askedAt = Date() }
+            question = now.question
+        }
         follow(now.call)
         // The newest message with words in it. A new one closes what was open for the old one.
         let newest = now.recent.last { $0.text != nil && !$0.isNote }
@@ -272,6 +297,15 @@ final class Bar: NSObject, NSTouchBarDelegate {
         guard (who != nil) != (ringingSince != nil) else { return }
         ringingSince = who == nil ? nil : Date()
         layOut()
+    }
+
+    private func answerDelete(_ choice: String) {
+        guard question != nil, Date().timeIntervalSince(askedAt) > 0.5 else { return }      // not a leftover tap
+        run { [weak self] in
+            let ok = WhatsApp.answerDelete(choice)
+            DispatchQueue.main.async { self?.lookAgain() }
+            return ok ? nil : "Couldn't do that. Please choose in WhatsApp"
+        }
     }
 
     private func answer(_ a: WhatsApp.Answer) {
@@ -433,6 +467,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "call": call = .init(cameraOff: true)
         case "muted": update(Look(call: .init(muted: true, cameraOff: true)))
         case "reading": readOnly = true; read.show("Stop", "stop.fill", on: true)
+        case "deleting": question = .init(forEveryone: true)
         case "ringing": ring("Asha Rao, voice call")
         default: ideas = Replies.instant(for: "happy birthday")!; label(ideaKeys, ideas)
         }

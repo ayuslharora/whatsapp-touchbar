@@ -65,6 +65,15 @@ func selfTest() -> Never {
     check("not a video switch", WhatsApp.answer(id: "CallUI_AVAcceptButton", name: "Accept video switch"), nil)
     check("caller", WhatsApp.caller(from: "\u{200E}Asha Rao - \u{200E}WhatsApp voice call"), "Asha Rao, voice call")
     check("unknown caller", WhatsApp.caller(from: "WhatsApp"), "WhatsApp call")
+    var taps = 0, holds = 0
+    let send = HoldPill("", symbol: "paperplane.fill", heldSymbol: "clock.fill", tint: .green, width: 64, tap: { taps += 1 }, hold: { holds += 1 })
+    func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    send.press(); wait(0.1); send.release(inside: true); wait(0.6)
+    check("tap sends once", [taps, holds], [1, 0])
+    send.press(); wait(0.7); send.release(inside: true)
+    check("hold never sends", [taps, holds], [1, 1])
+    send.press(); wait(0.1); send.release(inside: false)
+    check("sliding off does nothing", [taps, holds], [1, 1])
     let bar = Bar(), live = WhatsApp.Call(), silent = WhatsApp.Call(muted: true)
     bar.follow(live); bar.expectMic(muted: true)
     check("mute shows at once", bar.isMuted, true)

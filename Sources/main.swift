@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         // Runs behind other apps too, because a call can come at any time.
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.look() }
+        bar.lookAgain = { [weak self] in self?.look() }
         evaluate()
     }
 
@@ -82,14 +83,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             let draft = WhatsApp.draft()
             let now = Bar.Look(call: WhatsApp.call(), draft: draft, recent: WhatsApp.bubbles().suffix(8).map(\.message), atEnd: WhatsApp.cursorAtEnd(),
-                               readOnly: draft == nil && WhatsApp.isReadOnly())
+                               readOnly: draft == nil && WhatsApp.isReadOnly(),
+                               question: draft == nil ? WhatsApp.deleteQuestion() : nil)      // picking messages hides the box
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.checking = false
                 self.bar.ring(nil)
                 guard self.shown else { self.raise(false); return }
                 // Without a message box, wait for a second look: switching chats hides it for a moment.
-                self.useless = now.draft == nil && now.call == nil && !self.bar.busy ? self.useless + 1 : 0
+                self.useless = now.draft == nil && now.call == nil && now.question == nil && !self.bar.busy ? self.useless + 1 : 0
                 if self.useless != 1 { self.bar.update(now) }
                 self.watchCall(now.call != nil)
                 // Nothing to offer at all (no chat is open): your normal Touch Bar comes back.
@@ -134,17 +136,18 @@ if CommandLine.arguments.contains("--check") {      // finds every command, pres
 if CommandLine.arguments.contains("--try-delete") {      // opens the delete question, lists its buttons, then cancels
     print("problem:", WhatsApp.openDeleteChoice() ?? "none"); usleep(700_000)
     let words = "^(delete|cancel|undo)"
-    var cancel: AXUIElement?
     _ = WhatsApp.search { e in
         for name in [kAXTitleAttribute, kAXDescriptionAttribute] {
             let t = WhatsApp.text(e, name)
             guard t.count < 40, t.range(of: words, options: [.regularExpression, .caseInsensitive]) != nil else { continue }
             print(WhatsApp.text(e, kAXRoleAttribute), WhatsApp.text(e, kAXIdentifierAttribute), "|", t)
-            if t.lowercased() == "cancel" { cancel = e }
         }
         return false
     }
-    if let cancel { _ = WhatsApp.press(cancel) }
+    print("message box:", WhatsApp.draft() != nil, "| for me:", WhatsApp.deleteQuestion() != nil, "| for everyone:", WhatsApp.deleteQuestion()?.forEveryone ?? false)
+    if CommandLine.arguments.contains("--hold") { sleep(2) }
+    print("cancelled:", WhatsApp.answerDelete("cancel")); sleep(1)
+    print("back to normal:", WhatsApp.draft() != nil)
     exit(0)
 }
 if CommandLine.arguments.contains("--time") {                  // how long one look takes; prints no text

@@ -181,6 +181,40 @@ enum WhatsApp {
         return choose(["mute_microphone", "unmute_microphone"], in: "Call")
     }
 
+    // MARK: who to delete a message for
+
+    struct DeleteQuestion: Equatable { var forEveryone: Bool }
+
+    /// The buttons of WhatsApp's "delete for me / for everyone" question that are on screen now.
+    private static func deleteButtons() -> [String: AXUIElement] {
+        var found: [String: AXUIElement] = [:]
+        _ = search { e in
+            let n = name(of: e)
+            guard ["delete for me", "delete for everyone", "cancel"].contains(n) else { return false }
+            // The question lies on top, so it comes last; a real button beats a plain label.
+            if found[n] == nil || text(e, kAXRoleAttribute) == kAXButtonRole { found[n] = e }
+            return false
+        }
+        return found
+    }
+
+    static func deleteQuestion() -> DeleteQuestion? {
+        let b = deleteButtons()
+        return b["delete for me"] == nil ? nil : DeleteQuestion(forEveryone: b["delete for everyone"] != nil)
+    }
+
+    /// Only ever called from For me, For everyone and Cancel. True when the question has gone away.
+    static func answerDelete(_ choice: String) -> Bool {
+        let b = deleteButtons()
+        guard isFront, b["delete for me"] != nil, let button = b[choice] else { return false }
+        _ = press(button)
+        var gone = false
+        for _ in 0..<12 where !gone { usleep(100_000); gone = deleteQuestion() == nil }
+        // After Cancel the message is still ticked: leave that too.
+        if gone, choice == "cancel", find("Toolbar_SelectedMessageCount") != nil, let c = deleteButtons()["cancel"] { _ = press(c) }
+        return gone
+    }
+
     // MARK: a call coming in
 
     enum Answer { case accept, decline }
@@ -301,6 +335,41 @@ enum WhatsApp {
             if ch.isNewline { key(36, flags: .maskShift) } else if ch == " " { key(49) } else { key(0, text: String(ch)) }
             usleep(1500)
         }
+    }
+
+    /// Opens the choice WhatsApp shows when you hold its Send button ("Schedule message"). Nothing is sent.
+    static func openSchedule() -> String? {
+        guard isFront, let d = draft(), !d.isEmpty, let button = find("ChatBar_SendButton") else { return "Write a message first" }
+        func isOpen(within seconds: Double) -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            repeat {
+                if search(where: { name(of: $0) == "schedule message" }) != nil { return true }
+                usleep(60_000)
+            } while Date() < end
+            return false
+        }
+        AXUIElementPerformAction(button, "AXShowMenu" as CFString)
+        if isOpen(within: 0.6) { return nil }
+
+        // Otherwise hold the real button with the pointer, if it is really there and not covered by something.
+        guard let p = get(button, kAXPositionAttribute), let s = get(button, kAXSizeAttribute), isFront else { return "Couldn't open scheduling" }
+        var origin = CGPoint.zero, size = CGSize.zero
+        AXValueGetValue(p as! AXValue, .cgPoint, &origin); AXValueGetValue(s as! AXValue, .cgSize, &size)
+        let middle = CGPoint(x: origin.x + size.width / 2, y: origin.y + size.height / 2)
+        var under: AXUIElement?
+        AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(middle.x), Float(middle.y), &under)
+        guard let under, text(under, kAXIdentifierAttribute) == "ChatBar_SendButton" else { return "Couldn't open scheduling" }
+        let before = CGEvent(source: nil)?.location
+        func mouse(_ type: CGEventType, _ at: CGPoint) {
+            CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: at, mouseButton: .left)?.post(tap: .cghidEventTap)
+        }
+        mouse(.leftMouseDown, middle)
+        let opened = isOpen(within: 1.5)
+        // Letting go on the button could send the message, so always slide well off it first.
+        for step in 1...6 { mouse(.leftMouseDragged, CGPoint(x: middle.x - CGFloat(step) * 40, y: middle.y)); usleep(12_000) }
+        mouse(.leftMouseUp, CGPoint(x: middle.x - 240, y: middle.y))
+        if let before { mouse(.mouseMoved, before) }
+        return opened ? nil : "Couldn't open scheduling"
     }
 
     /// Only ever called from the Send button.
