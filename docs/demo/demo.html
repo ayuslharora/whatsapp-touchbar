@@ -1,50 +1,87 @@
 <!DOCTYPE html>
 <!-- The README animation. Everything here is drawn and made up: no real chat, no recording of WhatsApp.
-     Open it in a browser to watch it; render.py turns it into demo.gif. -->
+     Open it in a browser to watch it; render.py turns it into demo.webp. -->
 <meta charset="utf-8"><title>WhatsApp Touch Bar demo</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:1200px;height:940px;overflow:hidden;background:#DCE8DF;font-family:-apple-system,"SF Pro Text",sans-serif;color:#E9EDEB;position:relative;-webkit-font-smoothing:antialiased}
-#cap{position:absolute;top:22px;width:100%;text-align:center;color:#12372A;font-size:34px;font-weight:700;letter-spacing:-.6px}
-#lid{position:absolute;left:120px;top:82px;width:960px;height:500px;background:#0A0B0B;border-radius:22px 22px 0 0;padding:16px 16px 0}
-#screen{position:relative;width:928px;height:484px;background:#141A18;border-radius:8px 8px 0 0;overflow:hidden;display:flex}
-#side{width:236px;background:#101513;border-right:1px solid #25302B;padding:14px 10px}
-#side h1{font-size:21px;margin:4px 8px 14px}
-.row{display:flex;gap:11px;align-items:center;padding:10px 8px;border-radius:10px;height:62px}
-.row.on{background:#25302B}
-.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:16px;color:#fff}
-.row b{font-size:16px;font-weight:600;white-space:nowrap}.row i{display:block;width:92px;height:7px;border-radius:4px;background:#39463F;margin-top:8px}
-#main{flex:1;display:flex;flex-direction:column}
-#head{height:62px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid #25302B;font-size:19px;font-weight:600}
-#msgs{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px 20px;overflow:hidden}
-.m{max-width:78%;font-size:20px;line-height:1.35;padding:9px 14px;border-radius:14px;background:#26312C;align-self:flex-start}
-.m.me{background:#1B6B48;align-self:flex-end}
-#comp{min-height:66px;padding:10px 16px;border-top:1px solid #25302B;display:flex;align-items:center}
-#box{flex:1;background:#26312C;border-radius:22px;min-height:44px;padding:9px 18px;font-size:20px;line-height:26px}
-#box.off{background:none;text-align:center;color:#93A39B;font-size:17px}
-#box span.ph{color:#7E8D86}.cur{display:inline-block;width:2px;height:22px;background:#5BD08F;vertical-align:-4px;margin-left:1px}
-#call{position:absolute;left:310px;top:70px;width:440px;height:310px;border-radius:18px;background:#1E2824;border:1px solid #3A4841;box-shadow:0 18px 50px #000a;text-align:center;padding-top:42px}
-#call .av{width:104px;height:104px;font-size:40px;margin:0 auto 20px}
-#call b{font-size:27px;display:block}#call p{font-size:19px;color:#A9B8B0;margin-top:8px}
-#deck{position:absolute;left:30px;top:582px;width:1140px;height:380px;background:#4A4D4F;border-radius:6px 6px 0 0;border-top:8px solid #2C2E2F}
-#bar{position:absolute;left:22px;top:14px;width:1096px;height:64px;background:#000;border-radius:10px;display:flex;align-items:center;gap:13px;padding:0 10px}
-.p{height:48px;border-radius:10px;background:#383838;color:#fff;font-size:21px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:11px;white-space:nowrap;letter-spacing:.1px}
-.p.q{background:#212121;color:#ADADAD}.p.g{background:#2F8A58}.p.r{background:#BE3B31}.p.w{background:#EBEBEB;color:#000}
-.p.hit{filter:brightness(1.55)}.p.w.hit,.p.g.hit,.p.r.hit{filter:brightness(1.22)}
-.p svg,.lab svg{width:24px;height:24px;flex:none}
-.f{flex:1}.lab{font-size:22px;font-weight:500;display:flex;align-items:center;gap:14px;white-space:nowrap;padding-left:4px}
-.magic{font-size:22px;color:#5d6660}.magic span{transition:none}
-#keys{position:absolute;left:22px;top:90px;width:1096px}
-.kr{display:flex;gap:8px;margin-bottom:8px}
-.k{height:50px;flex:1;background:#161718;border-radius:8px;color:#D5D8D6;font-size:18px;display:grid;place-items:center}
-.k.dn{background:#2F8A58;color:#fff;transform:translateY(2px)}
-#tap{position:absolute;width:54px;height:54px;border-radius:50%;background:#fff5;border:3px solid #fff;box-shadow:0 2px 12px #0008}
+body{width:1280px;height:920px;overflow:hidden;position:relative;font-family:-apple-system,"SF Pro Text",sans-serif;color:#16221C;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(900px 560px at 50% 38%,#2C7A5B 0%,#17503A 45%,#0B2A1E 100%)}
+.cap{position:absolute;top:26px;width:100%;text-align:center;color:#fff;font-size:40px;font-weight:650;letter-spacing:-.9px;text-shadow:0 2px 18px #0006}
+#scrim{position:absolute;inset:0 0 auto 0;height:150px;background:linear-gradient(#0A1F17E6,#0A1F1799 55%,#0A1F1700)}
+#cam{position:absolute;left:0;top:0;width:1280px;height:920px;transform-origin:0 0}
+#ground{position:absolute;left:0;top:760px;width:1280px;height:640px;border-radius:50%;background:radial-gradient(closest-side,#000B 40%,#0000);transform:translateY(60px)}
+#lid{position:absolute;left:44px;top:60px;width:1192px;height:684px;border-radius:30px 30px 4px 4px;padding:3px;background:linear-gradient(100deg,#F4F6F7,#AEB3B7 18%,#DfE2E4 50%,#A5AAAE 82%,#EEF0F1);transform:perspective(3200px) rotateX(3deg);transform-origin:50% 100%}
+#bezel{position:relative;width:100%;height:100%;background:#060707;border-radius:27px 27px 3px 3px;padding:15px 15px 0}
+#eye{position:absolute;left:589px;top:4px;width:8px;height:8px;border-radius:4px;background:radial-gradient(circle at 35% 35%,#4B5C7A,#10141C 60%)}
+#chin{height:31px;color:#C6CACC;text-align:center;font-size:14px;line-height:30px;letter-spacing:.3px}
+#glass{position:absolute;inset:0;background:linear-gradient(112deg,#ffffff1c 0%,#ffffff0a 26%,#fff0 26.200%);pointer-events:none}
+#screen{position:relative;width:1156px;height:632px;border-radius:12px 12px 0 0;overflow:hidden;
+ background:radial-gradient(560px 420px at 12% 100%,#F7B267 0%,#F7B26700 100%),radial-gradient(700px 480px at 92% 96%,#5B5BD6 0%,#5B5BD600 100%),radial-gradient(700px 420px at 62% 0%,#2FA8A0 0%,#2FA8A000 100%),linear-gradient(120deg,#1D4E89,#D1495B)}
+#menu{position:absolute;inset:0 0 auto 0;height:27px;background:#0003;color:#fff;font-size:14px;line-height:27px;padding:0 18px;display:flex;gap:20px}#menu b{font-weight:650}
+#win{position:absolute;left:58px;top:190px;width:1040px;height:428px;border-radius:14px;overflow:hidden;display:flex;background:#fff;box-shadow:0 0 0 1px #0003,0 24px 60px #0008}
+#side{position:relative;width:262px;background:#F5F7F5;border-right:1px solid #E1E6E2;padding:16px 10px}
+.dots{display:flex;gap:8px;margin:0 8px 16px}.dots i{width:12px;height:12px;border-radius:6px}
+#sel{position:absolute;left:10px;width:241px;height:64px;border-radius:12px;background:#DDE9E1}
+.row{position:relative;display:flex;gap:12px;align-items:center;padding:0 10px;height:64px;margin-bottom:4px}
+.av{border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;color:#fff;width:42px;height:42px;font-size:18px}
+.row div.t{min-width:0}.row b{font-size:16px;font-weight:600;display:block}.row span{display:block;font-size:14px;color:#6D7A73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#main{flex:1;position:relative;background:#EDF1EC}
+.pane{position:absolute;inset:0;display:flex;flex-direction:column}
+.head{height:60px;background:#fff;display:flex;align-items:center;gap:13px;padding:0 20px;border-bottom:1px solid #E1E6E2;font-size:18px;font-weight:600;flex:none}
+.head .av{width:38px;height:38px;font-size:16px}.head small{display:block;font-size:13px;font-weight:400;color:#1F8F5F;margin-top:1px}
+.msgs{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 22px 12px;overflow:hidden}
+.slot{display:flex;flex-direction:column;justify-content:flex-end;flex:none}
+.m{font-size:19px;line-height:25px;padding:8px 14px;border-radius:16px;background:#fff;box-shadow:0 1px 2px #0b2a1e26;align-self:flex-start;max-width:500px;border-bottom-left-radius:5px}
+.m.me{background:#C9EFC6;align-self:flex-end;border-radius:16px 16px 5px 16px}
+.m small{font-size:12px;color:#6D7A73;margin-left:10px;white-space:nowrap}
+.comp{height:64px;background:#fff;border-top:1px solid #E1E6E2;display:flex;align-items:center;padding:0 18px;flex:none}
+.box{flex:1;height:42px;border-radius:21px;background:#EFF2F0;position:relative;font-size:19px;line-height:42px}
+.box>span{position:absolute;left:18px;white-space:pre}.ph{color:#8B9690}
+.cur{display:inline-block;width:2px;height:22px;background:#1F8F5F;vertical-align:-4px;margin-left:1px}
+.off{flex:1;text-align:center;color:#6D7A73;font-size:16px}
+#dim{position:absolute;inset:0;background:#0B2A1E}
+#call{position:absolute;left:320px;top:54px;width:400px;height:316px;border-radius:26px;background:linear-gradient(#24493A,#143025);box-shadow:0 24px 70px #0007;color:#fff;text-align:center;padding-top:52px}
+#call .av{width:108px;height:108px;font-size:44px;margin:0 auto 24px;position:relative}
+.ring{position:absolute;left:146px;top:52px;width:108px;height:108px;border-radius:50%;border:2px solid #7FE3B0}
+#call b{font-size:26px;font-weight:600;display:block}#call p{font-size:17px;color:#B5D3C5;margin-top:7px}
+#hinge{position:absolute;left:58px;top:741px;width:1164px;height:15px;border-radius:0 0 5px 5px;background:linear-gradient(#000,#35383A 60%,#0B0C0D)}
+#deck{position:absolute;left:44px;top:753px;width:1192px;height:800px;transform-origin:50% 0;border-radius:8px 8px 34px 34px;
+ background:radial-gradient(900px 500px at 50% 0,#EDEFF0,#fff0),linear-gradient(#DDE0E2,#CBCFD2 55%,#BCC1C4);box-shadow:inset 0 2px 0 #fff,inset 2px 0 1px #ffffffb0,inset -2px 0 1px #ffffffb0,0 5px 0 #A3A8AC,0 11px 0 #7E8488,0 14px 2px #4B5053}
+.spk{position:absolute;top:34px;width:34px;height:388px;background:radial-gradient(circle,#4D5256 1.5px,#0000 2px) 0 0/8.5px 8.5px;opacity:.75}
+#pad{position:absolute;left:346px;top:452px;width:500px;height:318px;border-radius:15px;background:linear-gradient(#D3D7DA,#C5CACD);box-shadow:inset 0 0 0 1.5px #A4AAAE,inset 0 3px 5px #0000001c,0 1px 0 #fff}
+#lip{position:absolute;left:506px;bottom:0;width:180px;height:9px;border-radius:9px 9px 0 0;background:linear-gradient(#8F959A,#B5BABD)}
+#well{position:absolute;left:61px;top:24px;width:1070px;height:404px;border-radius:13px;background:#08090A;box-shadow:0 1.5px 0 #fff,0 -1px 1px #888E92}
+#bar{position:absolute;left:67px;top:7px;width:936px;height:62px;background:#000;border-radius:8px;box-shadow:inset 0 0 0 1px #232527}
+.end{position:absolute;top:9px;width:54px;height:58px;font-size:14px}
+.lay{position:absolute;inset:0;display:flex;align-items:center;gap:13px;padding:0 9px}
+.p{height:48px;border-radius:11px;background:#3A3A3C;color:#fff;font-size:21px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:11px;white-space:nowrap;flex:none}
+.p.q{background:#222224;color:#B4B4B6}.p.g{background:#23945C}.p.r{background:#D03A30}.p.w{background:#F0F0F0;color:#000}
+.p svg,.lab svg{width:24px;height:24px;flex:none}.f{flex:1}
+.lab{font-size:22px;font-weight:500;display:flex;align-items:center;gap:14px;white-space:nowrap;padding-left:6px;color:#fff}
+#keys{position:absolute;left:7px;top:77px;width:1056px}
+.kr{display:flex;gap:7px;margin-bottom:7px}
+.k{height:57px;flex:1;min-width:0;background:linear-gradient(#212325,#17181A);border-radius:8px;color:#EEF1EF;font-size:19px;display:grid;place-items:center;text-align:center;line-height:1.15;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff0a,0 2px 1px #000}
+.k.two{font-size:16px}.k.word{font-size:14px;place-items:end start;padding:0 9px 7px}.k.word.rt{place-items:end end}
+.k.fnk{font-size:13px;place-items:end center;padding-bottom:6px}.k.fnk i{font-style:normal;font-size:16px;display:block}
+.half{flex:1;display:flex;flex-direction:column;gap:3px}.half .k{height:27px;flex:none;font-size:10px;border-radius:6px}
+#tap{position:absolute;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#ffffffb0 0%,#ffffff80 55%,#ffffff30 72%,#fff0 74%)}
+#wave{position:absolute;width:58px;height:58px;border-radius:50%;border:3px solid #fff}
 </style>
-<div id="cap"></div>
-<div id="lid"><div id="screen"><div id="side"></div><div id="main"><div id="head"></div><div id="msgs"></div><div id="comp"><div id="box"></div></div></div><div id="call"></div></div></div>
-<div id="deck"><div id="bar"></div><div id="keys"></div></div><div id="tap"></div>
+<div id="cam">
+ <div id="ground"></div>
+ <div id="lid"><div id="bezel"><div id="eye"></div><div id="screen">
+  <div id="menu"><b>Messages</b><span>File</span><span>Edit</span><span>Chat</span><span>Call</span><span>Window</span><span style="margin-left:auto">Fri 6:50 PM</span></div>
+  <div id="win"><div id="side"><div class="dots"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div><div id="sel"></div><div id="rows"></div></div>
+  <div id="main"></div><div id="dim"></div><div id="call"></div></div>
+  <div id="glass"></div>
+ </div><div id="chin">MacBook Pro</div></div></div>
+ <div id="hinge"></div>
+ <div id="deck"><div class="spk" style="left:14px"></div><div class="spk" style="right:14px"></div>
+  <div id="well"><div class="k end" style="left:7px">esc</div><div id="bar"></div><div class="k end" style="right:7px"><i style="width:34px;height:34px;border-radius:9px;box-shadow:inset 0 0 0 1px #ffffff26"></i></div><div id="keys"></div><div id="wave"></div><div id="tap"></div></div>
+  <div id="pad"></div><div id="lip"></div></div>
+</div><div id="scrim"></div><div id="caps"></div>
 <script>
-const $=id=>document.getElementById(id), LENGTH=29
+const $=id=>document.getElementById(id), LENGTH=27.6
 const ic=(d,fill)=>`<svg viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
 const I={trash:ic('<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/>'),
  spark:ic('<path stroke="none" d="M10 5l1.9 5.1L17 12l-5.1 1.9L10 19l-1.9-5.1L3 12l5.1-1.9zM18 2l.9 2.6L21.500 5.500l-2.600.9L18 9l-.9-2.600L14.500 5.500l2.600-.9z"/>',1),
@@ -58,77 +95,131 @@ const I={trash:ic('<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/
  share:ic('<rect x="7" y="8" width="14" height="11" rx="2"/><path d="M3 15V6a2 2 0 012-2h11"/>'),
  speak:ic('<path d="M4 10v4h3l5 4V6l-5 4z" fill="currentColor"/><path d="M15.500 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/>'),
  lines:ic('<path d="M4 6h16M4 12h16M4 18h9"/>'),bell:ic('<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4M3 3l18 18"/>')}
-const P=(id,t,i,c='',w)=>`<div class="p ${c}" id="b-${id}" style="${w?`width:${w}px`:'flex:1'}">${i?I[i]:''}${t}</div>`, F='<div class="f"></div>'
-const DRAFT='i will reaching by 7, save me s', FULL='i will reaching by 7, save me seat ', FIXED="i'll reach by 7, save me a seat"
+// ---- easing
+const clamp=x=>Math.max(0,Math.min(1,x)), mix=(a,b,k)=>a+(b-a)*k
+const out=x=>1-Math.pow(1-clamp(x),3), inOut=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+const spring=x=>x<=0?0:x>=1?1:1-Math.exp(-6.5*x)*Math.cos(7.5*x)*(1-x*x*x)     // a small overshoot, then still
+const since=(t,a,d,e=out)=>e((t-a)/d)
+
+// ---- the story
+const DRAFT='i will reaching by 7, save me s', FULL='i will reaching by 7, save me seat ', FIXED='i’ll reach by 7, save me a seat'
 const LONG='Dear students, the lab exam has been moved to Friday at 10 am in room 204. Please bring your record book and college ID, and reach 15 minutes early.'
 const SHORT='Lab exam moved to Friday 10 am, room 204. Bring your record book'
-const T0=6.3, STEP=.085
+const WRAP=26.9, L=.09                       // the bar and screen react just after the finger lands
+const CAPS=[[-9,'Reply with one tap'],[5.1,'Fix your grammar as you type'],[14.9,'Answer calls from the keyboard'],[20.9,'Get the point of long announcements'],[WRAP,'Reply with one tap']]
+const TAPS=[[3.2,'i0'],[4.4,'send'],[8.9,'w0'],[9.95,'fix'],[10.95,'s0'],[13.7,'send'],[16.7,'acc'],[18.2,'mute'],[19.9,'end'],[22.7,'short']]
+const CHAT=[['','Movie starts at 7:30','6:41 PM',-9],['me','Booked the tickets','6:42 PM',-9],['','Are you coming tonight?','6:50 PM',.9],['me','Yes','6:50 PM',4.4+L],['me',FIXED,'6:51 PM',13.7+L]]
+const PANES=[[-9,0],[21,1],[WRAP,2]]         // 2 is the first chat again, as it was at the start
+const CAM=[[-9,0],[.75,0],[2.3,1],[14.9,1],[16,.9],[20.5,.9],[21.6,1],[25.9,1],[27.3,0]]      // 0 is the whole laptop, 1 is close up
+// typing with a human rhythm
+const KEYT=[];{let x=5.6;[...DRAFT].forEach((c,i)=>{KEYT.push(x);x+=.075+.035*Math.abs(Math.sin(i*2.3))+(c===' '?.03:0)+(c===','?.12:0)})}
+const typed=t=>DRAFT.slice(0,KEYT.filter(k=>k<=t).length)
 function words(d){
   if(d==='Yes')return['Yesterday','Yeah','Yep']
   if(d.endsWith(' s'))return['seat','some','space']
-  const w=d.trim().split(' ').length-(d.endsWith(' ')?0:1)
-  return[['I’m','it','in'],['will','am','have'],['reach','be','read'],['by','at','the'],['7','then','now'],['save','see','can'],['me','my','a'],['a','some','the'],['please','for','near']][Math.min(w,8)]
+  const n=d.trim().split(' ').length-(d.endsWith(' ')?0:1)
+  return[['I’m','it','in'],['will','am','have'],['reach','be','read'],['by','at','the'],['7','then','now'],['save','see','can'],['me','my','a'],['a','some','the'],['please','for','near']][Math.min(n,8)]
 }
-// [time, button tapped]
-const TAPS=[[3.1,'i0'],[4.5,'send'],[9.7,'w0'],[10.9,'fix'],[12.0,'s0'],[15.2,'send'],[17.9,'acc'],[19.5,'mute'],[21.3,'end'],[24.2,'short']]
-function at(t){
-  const s={cap:'Reply with one tap',chat:0,msgs:[['','Movie starts at 7:30'],['me','Booked the tickets']],draft:'',mode:'ideas',ideas:['Yes','No','I see']}
-  const A=.12                      // the bar reacts just after the finger lands
-  if(t>1){s.msgs.push(['','Are you coming tonight?']);s.mode='think';s.since=1}
-  if(t>2.1){s.mode='ideas';s.ideas=['Yes','No','Not sure']}
-  if(t>3.1+A){s.draft='Yes';s.mode='write'}
-  if(t>4.5+A){s.msgs.push(['me','Yes']);s.draft='';s.mode='ideas';s.ideas=['Yes','No','I see']}
-  if(t>5.7){s.cap='Words as you type, then fix the grammar'}
-  if(t>T0){const n=Math.min(DRAFT.length,Math.floor((t-T0)/STEP)+1);s.draft=DRAFT.slice(0,n);s.mode='write';if((t-T0)/STEP<DRAFT.length)s.key=DRAFT[n-1]}
-  if(t>9.7+A)s.draft=FULL
-  if(t>10.9+A)s.mode='styles'
-  if(t>12+A){s.mode='fixing';s.since=12+A}
-  if(t>13.7){s.mode='fixed';s.draft=FIXED}
-  if(t>15.2+A){s.msgs.push(['me',FIXED]);s.draft='';s.mode='ideas'}
-  if(t>16.4){s.cap='Answer calls, and mute in a tap';s.mode='ring';s.call='ring';s.since=16.4}
-  if(t>17.9+A){s.mode='call';s.call='on';s.since=17.9+A}
-  if(t>19.5+A)s.muted=true
-  if(t>21.3+A){s.call=null;s.mode='ideas'}
-  if(t>22.4){s.cap='Long announcement? Get the point';s.chat=1;s.msgs=[['',LONG]];s.mode='read';s.draft=null}
-  if(t>24.2+A){s.mode='sum';s.since=24.2+A}
-  if(t>25.5)s.mode='summary'
-  return s
-}
-const shimmer=(text,k)=>{const c=k*(text.length+14)-7;return[...text].map((ch,i)=>{const d=Math.max(0,1-Math.abs(i-c)/7);return`<span style="color:rgb(${93+d*90|0},${102+d*150|0},${96+d*95|0})">${ch}</span>`}).join('')}
-const thinking=(text,age)=>`<div class="lab" style="gap:7px">${[0,1,2].map(i=>`<div style="width:10px;height:10px;border-radius:5px;background:#4FC585;opacity:${(.35+.65*Math.max(0,Math.sin(age*7-i*.9))).toFixed(2)}"></div>`).join('')}</div><div class="magic">${shimmer(text,(age/1.2)%1)}</div>`
-const people=[['Asha Rao','A','#7B5EA7'],['Class notices','C','#B8662B'],['Rohan','R','#2F7F9E'],['Family','F','#A8475F']]
+const draftAt=t=>t<3.2+L?'':t<4.4+L?'Yes':t<KEYT[0]?'':t<8.9+L?typed(t):t<12.35?FULL:t<13.7+L?FIXED:''
+
+// ---- the Touch Bar: [from, layout]
+const B=(id,t,i,c='',w)=>`<div class="p ${c}" data-id="${id}" style="${w?`width:${w}px`:'flex:1'}">${i?I[i]:''}${t}</div>`, F='<div class="f"></div>', G=w=>`<div class="f" style="flex:none;width:${w}px"></div>`
+const glow=(text,k,from=[104,112,107])=>{const c=k*(text.length+16)-8;return[...text].map((ch,i)=>{const d=Math.pow(Math.max(0,1-Math.abs(i-c)/8),1.4);return`<span style="color:rgb(${mix(from[0],190,d)|0},${mix(from[1],255,d)|0},${mix(from[2],218,d)|0})">${ch}</span>`}).join('')}
+const busy=(text,a)=>`<div class="lab" data-id="busy"><span style="display:flex;gap:7px">${[0,1,2].map(i=>`<i style="width:10px;height:10px;border-radius:5px;background:#4FD08E;transform:translateY(${(-5*Math.max(0,Math.sin(a*7-i*.8))).toFixed(2)}px)"></i>`).join('')}</span><span style="white-space:pre">${glow(text,(a/1.3)%1)}</span></div>`
+const bin=()=>B('bin','','trash','q',74)+G(26)
+const LAY={
+ usual:()=>bin()+['Yes','No','I see'].map((x,i)=>B('u'+i,x)).join(''),
+ think:a=>bin()+busy('Thinking of a reply',a),
+ ideas:()=>bin()+['Yes','No','Not sure'].map((x,i)=>B('i'+i,x)).join(''),
+ write:(a,t)=>B('fix','Fix','spark','',136)+G(18)+words(draftAt(t)||'i').map((x,i)=>B('w'+i,x)).join('')+G(18)+B('send','','send','g',104),
+ styles:()=>['Fix','Polite','Friendly','Shorter','English'].map((x,i)=>B('s'+i,x,i?'':'spark','',134)).join('')+F+B('x','','x','q',78),
+ fixing:a=>`<div class="lab" data-id="fx" style="gap:16px"><span style="color:#5FE0A0;display:flex;transform:rotate(${(Math.sin(a*6)*14).toFixed(1)}deg) scale(${(1+.12*Math.sin(a*9)).toFixed(3)})">${I.spark}</span><span style="white-space:pre">${glow(FULL.trim(),clamp(a/1.35))}</span></div>`,
+ fixed:()=>B('undo','Undo','undo','',176)+B('again','Change it','spark','',198)+F+B('send2','Send','send','g',164),
+ ring:a=>`<div class="lab" data-id="who"><span style="color:#5FE0A0;display:flex;transform:rotate(${(Math.sin(a*26)*15*Math.max(0,Math.sin(a*4.2))).toFixed(1)}deg)">${I.phone}</span>Asha Rao, voice call</div>`+F+B('dec','Decline','down','r',236)+B('acc','Accept','phone','g',236),
+ call:(a,t)=>{const m=t>18.2+L;return B('mute',m?'Unmute':'Mute',m?'micoff':'mic',m?'w':'',178)+B('cam','Camera on','cam','',214)+B('share','Share','share','',156)+F+B('end','End','down','r',156)},
+ read:()=>B('read','Read aloud','speak','',224)+B('short','Short version','lines','',240)+F+B('quiet','Mute','bell','',160),
+ sum:a=>busy('Finding the main point',a),
+ summary:()=>`<div class="lab" data-id="line">${SHORT}</div>`+F+B('x2','','x','q',78)}
+const BAR=[[-9,'usual'],[1.1,'think'],[2.2,'ideas'],[3.2+L,'write'],[4.4+L,'usual'],[KEYT[0],'write'],[9.95+L,'styles'],[10.95+L,'fixing'],[12.45,'fixed'],[13.7+L,'usual'],[15.1,'ring'],[16.7+L,'call'],[19.9+L,'usual'],[21.1,'read'],[22.7+L,'sum'],[24,'summary'],[WRAP,'usual']]
+const idx=(list,t)=>{let i=0;list.forEach((x,k)=>{if(x[0]<=t)i=k});return i}
+
+// ---- drawing
+const people=[['Asha Rao','A','linear-gradient(140deg,#A78BDA,#6B4BA3)'],['Class notices','C','linear-gradient(140deg,#F0A35E,#C4642A)'],['Rohan','R','linear-gradient(140deg,#62B5D6,#2B7394)'],['Family','F','linear-gradient(140deg,#E58AA0,#B04562)']]
 const av=p=>`<div class="av" style="background:${p[2]}">${p[1]}</div>`
+function pane(kind,t){
+  const g=kind===1, who=people[g?1:0], list=g?[['',LONG,'6:55 PM',-9]]:kind===2?CHAT.slice(0,2):CHAT.filter(m=>m[3]<=t)
+  const msgs=list.map(m=>{const a=t-m[3],h=since(a,0,.38),s=spring(a/.6),lines=g?3:1
+    return`<div class="slot" style="height:${(h*(lines*25+16+9)).toFixed(2)}px"><div class="m ${m[0]}" style="opacity:${since(a,0,.2).toFixed(3)};transform-origin:${m[0]?'100% 100%':'0 100%'};transform:translateY(${((1-s)*26).toFixed(2)}px) scale(${mix(.86,1,s).toFixed(4)})">${m[1]}<small>${m[2]}${m[0]?' ✓✓':''}</small></div></div>`}).join('')
+  const d=kind===0?draftAt(t):'', blink=(t<KEYT.at(-1)+.2&&t>KEYT[0])||(t*1.6)%1<.55
+  let box=d?`<span>${t>10.95+L&&t<12.35?glow(d,clamp((t-11.05)/1.35),[70,84,77]).replace(/190,255,218/g,'31,143,95'):d}<i class="cur" style="opacity:${blink?1:0}"></i></span>`:'<span class="ph">Type a message</span>'
+  if(kind===0&&t>=12.35&&t<12.95){const k=since(t,12.35,.5);box=`<span style="opacity:${1-k};filter:blur(${k*5}px)">${FULL}</span><span style="opacity:${k};filter:blur(${(1-k)*5}px)">${FIXED}</span>`}
+  const typing=kind===0&&t>.05&&t<.9
+  return`<div class="head">${av(who)}<div>${who[0]}<small style="color:${typing?'#1F8F5F':'#6D7A73'}">${g?'Only admins can post':typing?'typing…':'online'}</small></div></div><div class="msgs">${msgs}</div><div class="comp">${g?'<div class="off">Only admins can send messages</div>':`<div class="box">${box}</div>`}</div>`
+}
 const ROWS=['`1234567890-=','qwertyuiop[]\\',"asdfghjkl;'",'zxcvbnm,./']
-function show(t){
-  t%=LENGTH; const s=at(t),age=t-(s.since||0),who=people[s.chat]
-  $('cap').textContent=s.cap
-  $('side').innerHTML='<h1>Chats</h1>'+people.map((p,i)=>`<div class="row ${i===s.chat?'on':''}">${av(p)}<div><b>${p[0]}</b><i style="width:${[104,84,116,70][i]}px"></i></div></div>`).join('')
-  $('head').innerHTML=av(who)+who[0]
-  $('msgs').innerHTML=s.msgs.map(m=>`<div class="m ${m[0]}">${m[1]}</div>`).join('')
-  $('box').className=s.draft===null?'off':''
-  $('box').innerHTML=s.draft===null?'Only admins can send messages':s.draft?s.draft.replace(/ $/,'&nbsp;')+'<span class="cur"></span>':'<span class="ph">Type a message</span>'
-  $('call').style.display=s.call?'block':'none'
-  if(s.call)$('call').innerHTML=av(people[0])+`<b>Asha Rao</b><p>${s.call==='ring'?'Incoming voice call':`0:0${Math.floor(age)}`+(s.muted?' · You’re muted':'')}</p>`
-  const w=words(s.draft||''), ideas=s.ideas
-  $('bar').innerHTML={
-    ideas:()=>P('del','','trash','q',72)+'<div style="width:40px"></div>'+ideas.map((x,i)=>P('i'+i,x)).join(''),
-    think:()=>P('del','','trash','q',72)+'<div style="width:40px"></div>'+thinking('Thinking of a reply',age),
-    write:()=>P('fix','Fix','spark','',136)+'<div style="width:36px"></div>'+w.map((x,i)=>P('w'+i,x)).join('')+'<div style="width:36px"></div>'+P('send','','send','g',104),
-    styles:()=>['Fix','Polite','Friendly','Shorter','English'].map((x,i)=>P('s'+i,x,i?'':'spark','',158)).join('')+F+P('x','','x','q',78),
-    fixing:()=>`<div class="lab" style="color:#5BD08F">${I.spark}</div><div class="magic">${shimmer(FULL.trim(),(age/1.55)%1)}</div>`,
-    fixed:()=>P('undo','Undo','undo','',176)+P('again','Change it','spark','',198)+F+P('send','Send','send','g',160),
-    ring:()=>`<div class="lab"><span style="color:#5BD08F;display:flex;transform:rotate(${(Math.sin(age*22)*13*(Math.sin(age*4)>0)).toFixed(1)}deg)">${I.phone}</span>Asha Rao, voice call</div>`+F+P('dec','Decline','down','r',240)+P('acc','Accept','phone','g',240),
-    call:()=>P('mute',s.muted?'Unmute':'Mute',s.muted?'micoff':'mic',s.muted?'w':'',174)+P('cam','Camera on','cam','',214)+P('share','Share','share','',154)+F+P('end','End','down','r',154),
-    read:()=>P('read','Read aloud','speak','',224)+P('short','Short version','lines','',240)+F+P('quiet','Mute','bell','',160),
-    sum:()=>thinking('Finding the main point',age),
-    summary:()=>`<div class="lab">${SHORT}</div>`+F+P('x','','x','q',78)}[s.mode]()
-  const key=(k,l,g)=>`<div class="k ${s.key===k?'dn':''}" style="${g?`flex:${g}`:''}">${l||(k==='fn'?k:k.toUpperCase())}</div>`
-  $('keys').innerHTML=`<div class="kr">${[...ROWS[0]].map(k=>key(k)).join('')}${key('del','⌫',1.5)}</div><div class="kr">${key('tab','⇥',1.5)}${[...ROWS[1]].map(k=>key(k)).join('')}</div><div class="kr">${key('caps','⇪',1.8)}${[...ROWS[2]].map(k=>key(k)).join('')}${key('ret','⏎',1.8)}</div><div class="kr">${key('sh','⇧',2.4)}${[...ROWS[3]].map(k=>key(k)).join('')}${key('sh2','⇧',2.4)}</div><div class="kr">${['fn','⌃','⌥'].map(k=>key(k)).join('')}${key('cmd','⌘',1.3)}${key(' ',' ',5.6)}${key('cmd2','⌘',1.3)}${['⌥','◂','▾','▸'].map(k=>key(k)).join('')}</div>`
-  const tap=TAPS.find(([x])=>t>x-.4&&t<x+.32), el=$('tap'); el.style.display='none'
-  if(tap){
-    if(t<tap[0]+.12+.001){const b=$('b-'+tap[1]);if(b){const r=b.getBoundingClientRect();show.pos=[r.left+Math.min(r.width/2,r.width-30),r.top+r.height/2];if(t>=tap[0])b.classList.add('hit')}}
-    if(show.pos){const d=t-tap[0],k=d<0?1+d/.4:1-d/.32,z=d<0?1.35-.35*(1+d/.4):1+d*.8
-      el.style.cssText=`display:block;left:${show.pos[0]-27}px;top:${show.pos[1]-27}px;opacity:${Math.max(0,k).toFixed(2)};transform:scale(${z.toFixed(2)})`}
+function drawKeys(t){
+  const down=k=>{let v=0;[...DRAFT].forEach((c,i)=>{if(c===k){const a=t-KEYT[i];if(a>=-.03&&a<.26)v=Math.max(v,a<.02?clamp((a+.03)/.05):1-clamp((a-.02)/.24))}});return v}
+  const key=(k,l,g,c='')=>{const v=down(k);return`<div class="k ${c}" style="${g?`flex:${g};`:''}${v?`transform:translateY(${(v*3).toFixed(2)}px) scale(${1-v*.03});background:rgb(${mix(28,52,v)|0},${mix(30,160,v)|0},${mix(32,108,v)|0});box-shadow:0 0 ${(v*26).toFixed(1)}px rgba(79,208,142,${(v*.75).toFixed(2)})`:''}">${l??k.toUpperCase()}</div>`}
+  const TOP={'`':'~',1:'!',2:'@',3:'#',4:'$',5:'%',6:'^',7:'&amp;',8:'*',9:'(',0:')','-':'_','=':'+','[':'{',']':'}','\\':'|',';':':',"'":'"',',':'&lt;','.':'&gt;','/':'?'}
+  const row=x=>[...x].map(k=>TOP[k]?key(k,`${TOP[k]}<br>${k}`,0,'two'):key(k)).join(''), w=(t,g,c='')=>key(t,t,g,'word '+c), f=(i,t,g)=>key(t,`<span><i>${i}</i>${t}</span>`,g,'fnk')
+  $('keys').innerHTML=`<div class="kr">${row(ROWS[0])}${w('delete',1.6,'rt')}</div><div class="kr">${w('tab',1.6)}${row(ROWS[1])}</div><div class="kr">${w('caps lock',1.87)}${row(ROWS[2])}${w('return',1.87,'rt')}</div><div class="kr">${w('shift',2.44)}${row(ROWS[3])}${w('shift',2.44,'rt')}</div><div class="kr">${key('fn','fn',0,'word')}${f('⌃','control')}${f('⌥','option')}${f('⌘','command',1.3)}${key(' ','',5.5)}${f('⌘','command',1.3)}${f('⌥','option')}${key('al','◀',0,'two')}<div class="half">${key('au','▲')}${key('ad','▼')}</div>${key('r2','▶',0,'two')}</div>`
+}
+function drawBar(t){
+  const i=idx(BAR,t),[t0,name]=BAR[i],a=t-t0,before=i?BAR[i-1]:null
+  const old=before&&a<.2?`<div class="lay" id="gone">${LAY[before[1]](t-before[0],t0-.001)}</div>`:''
+  $('bar').innerHTML=old+`<div class="lay" id="now">${LAY[name](a,t)}</div>`
+  const ids=new Set(old?[...$('gone').querySelectorAll('[data-id]')].map(e=>e.dataset.id):[])
+  const nowIds=new Set([...$('now').querySelectorAll('[data-id]')].map(e=>e.dataset.id))
+  if(old)$('gone').querySelectorAll('[data-id]').forEach(e=>{const k=since(a,0,.16);e.style.opacity=nowIds.has(e.dataset.id)?0:1-k;e.style.transform=`scale(${1-.05*k})`})
+  let n=0
+  if(a<.8)$('now').querySelectorAll('[data-id]').forEach(e=>{if(before&&(ids.has(e.dataset.id)||(!old&&LAY[before[1]](0,t0-.001).includes(`data-id="${e.dataset.id}"`))))return
+    const b=a-.06-n++*.045;e.style.opacity=since(b,0,.2);e.style.transform=`translateY(${((1-spring(b/.5))*14).toFixed(2)}px) scale(${mix(.92,1,spring(b/.5)).toFixed(4)})`})
+}
+const spots={}
+/** Where each tapped button sits, in the keyboard's own flat space. */
+function spot(i){
+  if(spots[i])return spots[i]
+  const[t,id]=TAPS[i];drawBar(t);let e=document.querySelector(`#now [data-id="${id}"]`)||document.querySelector(`#now [data-id="${id}2"]`)
+  let x=0,y=0;const w=e.offsetWidth,h=e.offsetHeight;for(let n=e;n&&n!==$('well');n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}
+  return spots[i]={x:x+w*(w>120?.72:.5),y:y+h*.72,id:e.dataset.id}
+}
+function show(ms){
+  const t=((ms%LENGTH)+LENGTH)%LENGTH
+  // caption
+  const c=idx(CAPS,t),ca=t-CAPS[c][0]
+  $('caps').innerHTML=(c&&ca<.35?`<div class="cap" style="opacity:${1-since(ca,0,.25)};transform:translateY(${-18*since(ca,0,.3)}px)">${CAPS[c-1][1]}</div>`:'')+`<div class="cap" style="opacity:${since(ca,.12,.4)};transform:translateY(${20*(1-since(ca,.12,.55))}px)">${CAPS[c][1]}</div>`
+  // camera
+  const k=idx(CAM,t),n=CAM[k+1],z=n?mix(CAM[k][1],n[1],inOut((t-CAM[k][0])/(n[0]-CAM[k][0]))):CAM[k][1]
+  $('cam').style.transform=`translate(640px,${mix(100,0,z)}px) scale(${mix(.615,1.06,z)}) translate(-640px,${-mix(60,190,z)}px)`
+  $('deck').style.transform=`perspective(${mix(4600,2600,z)}px) rotateX(${mix(54,27,z)}deg)`
+  $('scrim').style.opacity=clamp(z*2.5-.2)
+  // chats
+  const p=idx(PANES,t),pa=t-PANES[p][0],sw=since(pa,0,.45,inOut)
+  $('main').innerHTML=(p&&pa<.45?`<div class="pane">${pane(PANES[p-1][1],PANES[p][0])}</div>`:'')+`<div class="pane" style="opacity:${since(pa,0,.3)};transform:translateY(${16*(1-since(pa,0,.45))}px)">${pane(PANES[p][1],t)}</div>`
+  const at=p===1?sw:p===2?1-sw:0
+  $('sel').style.top=`${44+at*68}px`
+  const last=p===2?'Booked the tickets':CHAT.filter(m=>m[3]<=t).at(-1)[1]
+  $('rows').innerHTML=people.map((q,i)=>`<div class="row">${av(q)}<div class="t"><b>${q[0]}</b><span>${[last,'Dear students, the lab exam has…','See you at practice','Dinner at 9?'][i]}</span></div></div>`).join('')
+  // call
+  const up=spring((t-15)/.65),away=since(t,19.9+L,.28),on=t>15&&t<20.4
+  $('call').style.display=$('dim').style.display=on?'block':'none'
+  if(on){
+    const live=t>16.7+L,s=Math.floor(t-16.7-L)
+    $('dim').style.opacity=.42*since(t,15,.3)*(1-away)
+    $('call').style.opacity=since(t,15,.18)*(1-away)
+    $('call').style.transform=`translateY(${(1-up)*-50+away*18}px) scale(${mix(.88,1,up)-.06*away})`
+    $('call').innerHTML=(live?'':[0,.5].map(o=>{const r=((t-15)/1.3+o)%1;return`<div class="ring" style="transform:scale(${1+r*.75});opacity:${(1-r)*.7}"></div>`}).join(''))+av(people[0])+`<b>Asha Rao</b><p>${live?`0:0${s}`+(t>18.2+L?' · You’re muted':''):'Incoming voice call'}</p>`
+  }
+  drawKeys(t)
+  // finger
+  const j=TAPS.findIndex(([x])=>t>x-.5&&t<x+.6),tap=$('tap'),wave=$('wave');tap.style.display=wave.style.display='none'
+  const s=j>=0?spot(j):null
+  drawBar(t)
+  if(s){
+    const d=t-TAPS[j][0],come=inOut((d+.5)/.42),go=inOut((d-.1)/.4),press=d<0?clamp((d+.08)/.08):1-clamp((d-.03)/.16)
+    if(come>0&&go<1)tap.style.cssText=`display:block;left:${s.x-29+(1-come)*46+go*30}px;top:${s.y-29+(1-come)*120+go*90}px;opacity:${(come*(1-go)).toFixed(3)};transform:scale(${1.12-.24*press})`
+    if(d>0&&d<.45)wave.style.cssText=`display:block;left:${s.x-29}px;top:${s.y-29}px;opacity:${(.6*(1-out(d/.45))).toFixed(3)};transform:scale(${mix(.7,1.9,out(d/.45))})`
+    const e=document.querySelector(`#now [data-id="${s.id}"]`);if(e&&press>0){e.style.filter=`brightness(${1+.45*press})`;e.style.transform=`scale(${1-.045*press})`}
   }
 }
 if(!location.hash){const go=n=>{show(n/1000);requestAnimationFrame(go)};requestAnimationFrame(go)}

@@ -12,7 +12,7 @@
 get the point of a long announcement, without reaching for the mouse.
 
 <p align="center">
-  <img src="docs/demo.gif" width="100%" alt="Animation of a chat on a MacBook with its Touch Bar and keyboard: tapping Yes to reply, picking a suggested word while typing, fixing the grammar, accepting and muting a call, then shortening a long announcement">
+  <img src="docs/demo.webp" width="100%" alt="Animation of a chat on a MacBook with its Touch Bar and keyboard: tapping Yes to reply, picking a suggested word while typing, fixing the grammar, accepting and muting a call, then shortening a long announcement">
 </p>
 <p align="center"><sub>An illustration with a made-up chat. The pictures further down are photos of the real Touch Bar.</sub></p>
 
@@ -182,7 +182,7 @@ $APP --selftest       # checks the logic, without touching WhatsApp
 $APP --preview call   # shows one layout for 2 seconds; also: writing, styles, ringing, readonly
 ```
 
-The animation at the top is drawn by `docs/demo/demo.html`. `python3 docs/demo/render.py` turns it into the GIF.
+The animation at the top is drawn by `docs/demo/demo.html`. `python3 docs/demo/render.py` turns it into `docs/demo.webp`.
 
 ## Licence
 
