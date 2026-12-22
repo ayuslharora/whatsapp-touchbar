@@ -11,7 +11,10 @@
 **WhatsApp on your MacBook Pro's Touch Bar.** Tap a reply, fix your grammar, answer a call or
 get the point of a long announcement, without reaching for the mouse.
 
-![The real Touch Bar: three suggested replies, word suggestions with Fix and Send, and an incoming call with Decline and Accept](docs/hero.png)
+<p align="center">
+  <img src="docs/demo.gif" width="100%" alt="Animation of a chat on a MacBook with its Touch Bar and keyboard: tapping Yes to reply, picking a suggested word while typing, fixing the grammar, accepting and muting a call, then shortening a long announcement">
+</p>
+<p align="center"><sub>An illustration with a made-up chat. The pictures further down are photos of the real Touch Bar.</sub></p>
 
 It opens when WhatsApp opens and quits when WhatsApp quits. While you're in another app you keep
 your normal Touch Bar, unless a WhatsApp call comes in.
@@ -178,6 +181,8 @@ APP=build/WhatsAppTouchBar.app/Contents/MacOS/WhatsAppTouchBar
 $APP --selftest       # checks the logic, without touching WhatsApp
 $APP --preview call   # shows one layout for 2 seconds; also: writing, styles, ringing, readonly
 ```
+
+The animation at the top is drawn by `docs/demo/demo.html`. `python3 docs/demo/render.py` turns it into the GIF.
 
 ## Licence
 

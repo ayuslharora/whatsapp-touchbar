@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- The README animation. Everything here is drawn and made up: no real chat, no recording of WhatsApp.
+     Open it in a browser to watch it; render.py turns it into demo.gif. -->
+<meta charset="utf-8"><title>WhatsApp Touch Bar demo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1200px;height:940px;overflow:hidden;background:#DCE8DF;font-family:-apple-system,"SF Pro Text",sans-serif;color:#E9EDEB;position:relative;-webkit-font-smoothing:antialiased}
+#cap{position:absolute;top:22px;width:100%;text-align:center;color:#12372A;font-size:34px;font-weight:700;letter-spacing:-.6px}
+#lid{position:absolute;left:120px;top:82px;width:960px;height:500px;background:#0A0B0B;border-radius:22px 22px 0 0;padding:16px 16px 0}
+#screen{position:relative;width:928px;height:484px;background:#141A18;border-radius:8px 8px 0 0;overflow:hidden;display:flex}
+#side{width:236px;background:#101513;border-right:1px solid #25302B;padding:14px 10px}
+#side h1{font-size:21px;margin:4px 8px 14px}
+.row{display:flex;gap:11px;align-items:center;padding:10px 8px;border-radius:10px;height:62px}
+.row.on{background:#25302B}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:16px;color:#fff}
+.row b{font-size:16px;font-weight:600;white-space:nowrap}.row i{display:block;width:92px;height:7px;border-radius:4px;background:#39463F;margin-top:8px}
+#main{flex:1;display:flex;flex-direction:column}
+#head{height:62px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid #25302B;font-size:19px;font-weight:600}
+#msgs{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:16px 20px;overflow:hidden}
+.m{max-width:78%;font-size:20px;line-height:1.35;padding:9px 14px;border-radius:14px;background:#26312C;align-self:flex-start}
+.m.me{background:#1B6B48;align-self:flex-end}
+#comp{min-height:66px;padding:10px 16px;border-top:1px solid #25302B;display:flex;align-items:center}
+#box{flex:1;background:#26312C;border-radius:22px;min-height:44px;padding:9px 18px;font-size:20px;line-height:26px}
+#box.off{background:none;text-align:center;color:#93A39B;font-size:17px}
+#box span.ph{color:#7E8D86}.cur{display:inline-block;width:2px;height:22px;background:#5BD08F;vertical-align:-4px;margin-left:1px}
+#call{position:absolute;left:310px;top:70px;width:440px;height:310px;border-radius:18px;background:#1E2824;border:1px solid #3A4841;box-shadow:0 18px 50px #000a;text-align:center;padding-top:42px}
+#call .av{width:104px;height:104px;font-size:40px;margin:0 auto 20px}
+#call b{font-size:27px;display:block}#call p{font-size:19px;color:#A9B8B0;margin-top:8px}
+#deck{position:absolute;left:30px;top:582px;width:1140px;height:380px;background:#4A4D4F;border-radius:6px 6px 0 0;border-top:8px solid #2C2E2F}
+#bar{position:absolute;left:22px;top:14px;width:1096px;height:64px;background:#000;border-radius:10px;display:flex;align-items:center;gap:13px;padding:0 10px}
+.p{height:48px;border-radius:10px;background:#383838;color:#fff;font-size:21px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:11px;white-space:nowrap;letter-spacing:.1px}
+.p.q{background:#212121;color:#ADADAD}.p.g{background:#2F8A58}.p.r{background:#BE3B31}.p.w{background:#EBEBEB;color:#000}
+.p.hit{filter:brightness(1.55)}.p.w.hit,.p.g.hit,.p.r.hit{filter:brightness(1.22)}
+.p svg,.lab svg{width:24px;height:24px;flex:none}
+.f{flex:1}.lab{font-size:22px;font-weight:500;display:flex;align-items:center;gap:14px;white-space:nowrap;padding-left:4px}
+.magic{font-size:22px;color:#5d6660}.magic span{transition:none}
+#keys{position:absolute;left:22px;top:90px;width:1096px}
+.kr{display:flex;gap:8px;margin-bottom:8px}
+.k{height:50px;flex:1;background:#161718;border-radius:8px;color:#D5D8D6;font-size:18px;display:grid;place-items:center}
+.k.dn{background:#2F8A58;color:#fff;transform:translateY(2px)}
+#tap{position:absolute;width:54px;height:54px;border-radius:50%;background:#fff5;border:3px solid #fff;box-shadow:0 2px 12px #0008}
+</style>
+<div id="cap"></div>
+<div id="lid"><div id="screen"><div id="side"></div><div id="main"><div id="head"></div><div id="msgs"></div><div id="comp"><div id="box"></div></div></div><div id="call"></div></div></div>
+<div id="deck"><div id="bar"></div><div id="keys"></div></div><div id="tap"></div>
+<script>
+const $=id=>document.getElementById(id), LENGTH=29
+const ic=(d,fill)=>`<svg viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+const I={trash:ic('<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/>'),
+ spark:ic('<path stroke="none" d="M10 5l1.9 5.1L17 12l-5.1 1.9L10 19l-1.9-5.1L3 12l5.1-1.9zM18 2l.9 2.6L21.500 5.500l-2.600.9L18 9l-.9-2.600L14.500 5.500l2.600-.9z"/>',1),
+ send:ic('<path stroke="none" d="M22 2L2 10.500l7 2.700zM22 2L10.500 14.500 14 22z"/>',1),
+ x:ic('<path d="M6 6l12 12M18 6L6 18"/>'),undo:ic('<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>'),
+ phone:ic('<path stroke="none" d="M6.500 2.500l3 .5 1.300 4.500-2 1.800a13 13 0 005.900 5.900l1.800-2 4.500 1.300.5 3c0 2-1.500 3.500-3.500 3.500C9.500 21 3 14.500 3 6c0-2 1.500-3.500 3.500-3.500z"/>',1),
+ down:ic('<path stroke="none" d="M12 8.500c-4 0-7.500 1.300-9.500 3.500-.8.900-.6 3 .2 3.800.4.400 4.300-.4 4.800-.9.500-.6.300-2 .6-2.300 1-.8 6.800-.8 7.800 0 .3.300.1 1.700.6 2.300.5.500 4.400 1.300 4.800.9.800-.8 1-2.900.2-3.800-2-2.200-5.500-3.500-9.500-3.500z"/>',1),
+ mic:ic('<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11a6.500 6.500 0 0013 0M12 17.500V21"/>'),
+ micoff:ic('<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11a6.500 6.500 0 0013 0M12 17.500V21M4 3l16 18"/>'),
+ cam:ic('<rect x="2" y="6" width="13" height="12" rx="3"/><path d="M17 11l5-3.500v9L17 13z"/>',1),
+ share:ic('<rect x="7" y="8" width="14" height="11" rx="2"/><path d="M3 15V6a2 2 0 012-2h11"/>'),
+ speak:ic('<path d="M4 10v4h3l5 4V6l-5 4z" fill="currentColor"/><path d="M15.500 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/>'),
+ lines:ic('<path d="M4 6h16M4 12h16M4 18h9"/>'),bell:ic('<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4M3 3l18 18"/>')}
+const P=(id,t,i,c='',w)=>`<div class="p ${c}" id="b-${id}" style="${w?`width:${w}px`:'flex:1'}">${i?I[i]:''}${t}</div>`, F='<div class="f"></div>'
+const DRAFT='i will reaching by 7, save me s', FULL='i will reaching by 7, save me seat ', FIXED="i'll reach by 7, save me a seat"
+const LONG='Dear students, the lab exam has been moved to Friday at 10 am in room 204. Please bring your record book and college ID, and reach 15 minutes early.'
+const SHORT='Lab exam moved to Friday 10 am, room 204. Bring your record book'
+const T0=6.3, STEP=.085
+function words(d){
+  if(d==='Yes')return['Yesterday','Yeah','Yep']
+  if(d.endsWith(' s'))return['seat','some','space']
+  const w=d.trim().split(' ').length-(d.endsWith(' ')?0:1)
+  return[['I’m','it','in'],['will','am','have'],['reach','be','read'],['by','at','the'],['7','then','now'],['save','see','can'],['me','my','a'],['a','some','the'],['please','for','near']][Math.min(w,8)]
+}
+// [time, button tapped]
+const TAPS=[[3.1,'i0'],[4.5,'send'],[9.7,'w0'],[10.9,'fix'],[12.0,'s0'],[15.2,'send'],[17.9,'acc'],[19.5,'mute'],[21.3,'end'],[24.2,'short']]
+function at(t){
+  const s={cap:'Reply with one tap',chat:0,msgs:[['','Movie starts at 7:30'],['me','Booked the tickets']],draft:'',mode:'ideas',ideas:['Yes','No','I see']}
+  const A=.12                      // the bar reacts just after the finger lands
+  if(t>1){s.msgs.push(['','Are you coming tonight?']);s.mode='think';s.since=1}
+  if(t>2.1){s.mode='ideas';s.ideas=['Yes','No','Not sure']}
+  if(t>3.1+A){s.draft='Yes';s.mode='write'}
+  if(t>4.5+A){s.msgs.push(['me','Yes']);s.draft='';s.mode='ideas';s.ideas=['Yes','No','I see']}
+  if(t>5.7){s.cap='Words as you type, then fix the grammar'}
+  if(t>T0){const n=Math.min(DRAFT.length,Math.floor((t-T0)/STEP)+1);s.draft=DRAFT.slice(0,n);s.mode='write';if((t-T0)/STEP<DRAFT.length)s.key=DRAFT[n-1]}
+  if(t>9.7+A)s.draft=FULL
+  if(t>10.9+A)s.mode='styles'
+  if(t>12+A){s.mode='fixing';s.since=12+A}
+  if(t>13.7){s.mode='fixed';s.draft=FIXED}
+  if(t>15.2+A){s.msgs.push(['me',FIXED]);s.draft='';s.mode='ideas'}
+  if(t>16.4){s.cap='Answer calls, and mute in a tap';s.mode='ring';s.call='ring';s.since=16.4}
+  if(t>17.9+A){s.mode='call';s.call='on';s.since=17.9+A}
+  if(t>19.5+A)s.muted=true
+  if(t>21.3+A){s.call=null;s.mode='ideas'}
+  if(t>22.4){s.cap='Long announcement? Get the point';s.chat=1;s.msgs=[['',LONG]];s.mode='read';s.draft=null}
+  if(t>24.2+A){s.mode='sum';s.since=24.2+A}
+  if(t>25.5)s.mode='summary'
+  return s
+}
+const shimmer=(text,k)=>{const c=k*(text.length+14)-7;return[...text].map((ch,i)=>{const d=Math.max(0,1-Math.abs(i-c)/7);return`<span style="color:rgb(${93+d*90|0},${102+d*150|0},${96+d*95|0})">${ch}</span>`}).join('')}
+const thinking=(text,age)=>`<div class="lab" style="gap:7px">${[0,1,2].map(i=>`<div style="width:10px;height:10px;border-radius:5px;background:#4FC585;opacity:${(.35+.65*Math.max(0,Math.sin(age*7-i*.9))).toFixed(2)}"></div>`).join('')}</div><div class="magic">${shimmer(text,(age/1.2)%1)}</div>`
+const people=[['Asha Rao','A','#7B5EA7'],['Class notices','C','#B8662B'],['Rohan','R','#2F7F9E'],['Family','F','#A8475F']]
+const av=p=>`<div class="av" style="background:${p[2]}">${p[1]}</div>`
+const ROWS=['`1234567890-=','qwertyuiop[]\\',"asdfghjkl;'",'zxcvbnm,./']
+function show(t){
+  t%=LENGTH; const s=at(t),age=t-(s.since||0),who=people[s.chat]
+  $('cap').textContent=s.cap
+  $('side').innerHTML='<h1>Chats</h1>'+people.map((p,i)=>`<div class="row ${i===s.chat?'on':''}">${av(p)}<div><b>${p[0]}</b><i style="width:${[104,84,116,70][i]}px"></i></div></div>`).join('')
+  $('head').innerHTML=av(who)+who[0]
+  $('msgs').innerHTML=s.msgs.map(m=>`<div class="m ${m[0]}">${m[1]}</div>`).join('')
+  $('box').className=s.draft===null?'off':''
+  $('box').innerHTML=s.draft===null?'Only admins can send messages':s.draft?s.draft.replace(/ $/,'&nbsp;')+'<span class="cur"></span>':'<span class="ph">Type a message</span>'
+  $('call').style.display=s.call?'block':'none'
+  if(s.call)$('call').innerHTML=av(people[0])+`<b>Asha Rao</b><p>${s.call==='ring'?'Incoming voice call':`0:0${Math.floor(age)}`+(s.muted?' · You’re muted':'')}</p>`
+  const w=words(s.draft||''), ideas=s.ideas
+  $('bar').innerHTML={
+    ideas:()=>P('del','','trash','q',72)+'<div style="width:40px"></div>'+ideas.map((x,i)=>P('i'+i,x)).join(''),
+    think:()=>P('del','','trash','q',72)+'<div style="width:40px"></div>'+thinking('Thinking of a reply',age),
+    write:()=>P('fix','Fix','spark','',136)+'<div style="width:36px"></div>'+w.map((x,i)=>P('w'+i,x)).join('')+'<div style="width:36px"></div>'+P('send','','send','g',104),
+    styles:()=>['Fix','Polite','Friendly','Shorter','English'].map((x,i)=>P('s'+i,x,i?'':'spark','',158)).join('')+F+P('x','','x','q',78),
+    fixing:()=>`<div class="lab" style="color:#5BD08F">${I.spark}</div><div class="magic">${shimmer(FULL.trim(),(age/1.55)%1)}</div>`,
+    fixed:()=>P('undo','Undo','undo','',176)+P('again','Change it','spark','',198)+F+P('send','Send','send','g',160),
+    ring:()=>`<div class="lab"><span style="color:#5BD08F;display:flex;transform:rotate(${(Math.sin(age*22)*13*(Math.sin(age*4)>0)).toFixed(1)}deg)">${I.phone}</span>Asha Rao, voice call</div>`+F+P('dec','Decline','down','r',240)+P('acc','Accept','phone','g',240),
+    call:()=>P('mute',s.muted?'Unmute':'Mute',s.muted?'micoff':'mic',s.muted?'w':'',174)+P('cam','Camera on','cam','',214)+P('share','Share','share','',154)+F+P('end','End','down','r',154),
+    read:()=>P('read','Read aloud','speak','',224)+P('short','Short version','lines','',240)+F+P('quiet','Mute','bell','',160),
+    sum:()=>thinking('Finding the main point',age),
+    summary:()=>`<div class="lab">${SHORT}</div>`+F+P('x','','x','q',78)}[s.mode]()
+  const key=(k,l,g)=>`<div class="k ${s.key===k?'dn':''}" style="${g?`flex:${g}`:''}">${l||(k==='fn'?k:k.toUpperCase())}</div>`
+  $('keys').innerHTML=`<div class="kr">${[...ROWS[0]].map(k=>key(k)).join('')}${key('del','⌫',1.5)}</div><div class="kr">${key('tab','⇥',1.5)}${[...ROWS[1]].map(k=>key(k)).join('')}</div><div class="kr">${key('caps','⇪',1.8)}${[...ROWS[2]].map(k=>key(k)).join('')}${key('ret','⏎',1.8)}</div><div class="kr">${key('sh','⇧',2.4)}${[...ROWS[3]].map(k=>key(k)).join('')}${key('sh2','⇧',2.4)}</div><div class="kr">${['fn','⌃','⌥'].map(k=>key(k)).join('')}${key('cmd','⌘',1.3)}${key(' ',' ',5.6)}${key('cmd2','⌘',1.3)}${['⌥','◂','▾','▸'].map(k=>key(k)).join('')}</div>`
+  const tap=TAPS.find(([x])=>t>x-.4&&t<x+.32), el=$('tap'); el.style.display='none'
+  if(tap){
+    if(t<tap[0]+.12+.001){const b=$('b-'+tap[1]);if(b){const r=b.getBoundingClientRect();show.pos=[r.left+Math.min(r.width/2,r.width-30),r.top+r.height/2];if(t>=tap[0])b.classList.add('hit')}}
+    if(show.pos){const d=t-tap[0],k=d<0?1+d/.4:1-d/.32,z=d<0?1.35-.35*(1+d/.4):1+d*.8
+      el.style.cssText=`display:block;left:${show.pos[0]-27}px;top:${show.pos[1]-27}px;opacity:${Math.max(0,k).toFixed(2)};transform:scale(${z.toFixed(2)})`}
+  }
+}
+if(!location.hash){const go=n=>{show(n/1000);requestAnimationFrame(go)};requestAnimationFrame(go)}
+</script>
