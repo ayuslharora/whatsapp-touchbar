@@ -133,21 +133,11 @@ if CommandLine.arguments.contains("--check") {      // finds every command, pres
     print("in a call:", WhatsApp.call() != nil, "| took", Int(Date().timeIntervalSince(start) * 1000), "ms")
     exit(0)
 }
-if CommandLine.arguments.contains("--try-delete") {      // opens the delete question, lists its buttons, then cancels
-    print("problem:", WhatsApp.openDeleteChoice() ?? "none"); usleep(700_000)
-    let words = "^(delete|cancel|undo)"
-    _ = WhatsApp.search { e in
-        for name in [kAXTitleAttribute, kAXDescriptionAttribute] {
-            let t = WhatsApp.text(e, name)
-            guard t.count < 40, t.range(of: words, options: [.regularExpression, .caseInsensitive]) != nil else { continue }
-            print(WhatsApp.text(e, kAXRoleAttribute), WhatsApp.text(e, kAXIdentifierAttribute), "|", t)
-        }
-        return false
-    }
-    print("message box:", WhatsApp.draft() != nil, "| for me:", WhatsApp.deleteQuestion() != nil, "| for everyone:", WhatsApp.deleteQuestion()?.forEveryone ?? false)
+if CommandLine.arguments.contains("--try-delete") {      // opens the delete question, then cancels; deletes nothing
+    let t = Date(), problem = WhatsApp.openDeleteChoice(), q = WhatsApp.deleteQuestion()
+    print("problem:", problem ?? "none", "| asked:", q != nil, "| for everyone offered:", q?.forEveryone ?? false, "|", Int(Date().timeIntervalSince(t) * 1000), "ms")
     if CommandLine.arguments.contains("--hold") { sleep(2) }
-    print("cancelled:", WhatsApp.answerDelete("cancel")); sleep(1)
-    print("back to normal:", WhatsApp.draft() != nil)
+    print("cancelled:", WhatsApp.answerDelete("cancel"), "| message box back:", WhatsApp.draft() != nil)
     exit(0)
 }
 if CommandLine.arguments.contains("--time") {                  // how long one look takes; prints no text

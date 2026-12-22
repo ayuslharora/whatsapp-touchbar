@@ -205,13 +205,25 @@ enum WhatsApp {
 
     /// Only ever called from For me, For everyone and Cancel. True when the question has gone away.
     static func answerDelete(_ choice: String) -> Bool {
-        let b = deleteButtons()
-        guard isFront, b["delete for me"] != nil, let button = b[choice] else { return false }
+        guard isFront, let me = deleteButtons()["delete for me"] else { return false }
+        // The question is a popover without a Cancel of its own; pressing beside it closes it.
+        let button = choice == "cancel" ? find("PopoverDismissRegion") : choice == "delete for me" ? me : deleteButtons()[choice]
+        guard let button else { return false }
         _ = press(button)
-        var gone = false
-        for _ in 0..<12 where !gone { usleep(100_000); gone = deleteQuestion() == nil }
-        // After Cancel the message is still ticked: leave that too.
-        if gone, choice == "cancel", find("Toolbar_SelectedMessageCount") != nil, let c = deleteButtons()["cancel"] { _ = press(c) }
+        func isGone() -> Bool {
+            for _ in 0..<10 { usleep(80_000); if deleteQuestion() == nil { return true } }
+            return false
+        }
+        var gone = isGone()
+        if !gone, choice == "cancel" { key(53); gone = isGone() }
+        // After that the message is still ticked: leave that too, once WhatsApp shows its own Cancel again.
+        if gone, choice == "cancel" {
+            for _ in 0..<10 {
+                if composer != nil { break }
+                if find("Toolbar_DeleteButton") != nil, let c = deleteButtons()["cancel"] { _ = press(c) }
+                usleep(150_000)
+            }
+        }
         return gone
     }
 
@@ -389,7 +401,7 @@ enum WhatsApp {
         if choose(["scrollChatToBottom"], in: "Chat") { usleep(400_000) }
         guard isFront, let bubble = lastSent() else { return "None of your messages in view" }
         func wait(_ look: () -> AXUIElement?) -> AXUIElement? {
-            for _ in 0..<12 { if let e = look() { return e }; usleep(100_000) }
+            for _ in 0..<10 { if let e = look() { return e }; usleep(80_000) }
             return nil
         }
         AXUIElementPerformAction(bubble.element, "AXShowMenu" as CFString)
@@ -400,6 +412,14 @@ enum WhatsApp {
         // WhatsApp selects the message and shows a bin. The bin asks who to delete it for.
         guard let count = wait({ find("Toolbar_SelectedMessageCount") }), text(count, kAXDescriptionAttribute).hasPrefix("1 "),
               let bin = find("Toolbar_DeleteButton") else { return "Couldn't open the delete options" }
-        return press(bin) ? nil : "Couldn't open the delete options"
+        // While the bin is still sliding in, WhatsApp ignores a press: let it settle, then press until the question is there.
+        usleep(350_000)
+        let end = Date().addingTimeInterval(4)
+        while Date() < end, isFront {
+            _ = press(bin)
+            let next = Date().addingTimeInterval(0.6)
+            repeat { usleep(60_000); if deleteQuestion() != nil { return nil } } while Date() < next
+        }
+        return "Couldn't open the delete options"
     }
 }
