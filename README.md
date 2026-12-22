@@ -1,0 +1,147 @@
+# WhatsApp Touch Bar
+
+**WhatsApp on your MacBook Pro's Touch Bar.** Tap a reply, fix your grammar, answer a call or
+get the point of a long announcement, without reaching for the mouse.
+
+![The real Touch Bar: three suggested replies, word suggestions with Fix and Send, and an incoming call with Decline and Accept](docs/hero.png)
+
+It opens when WhatsApp opens and quits when WhatsApp quits. While you're in another app you keep
+your normal Touch Bar, unless a WhatsApp call comes in.
+
+> An unofficial, independent project. It is not affiliated with, endorsed by or supported by
+> WhatsApp or Meta.
+
+## What you get
+
+### Suggested replies
+
+![Suggested replies: Thank you, Thanks, Means a lot](docs/replies.png)
+
+Up to three short answers to the newest message. A tap puts one in the message box, for you to send
+or change. They come from a built-in list and from Apple's on-device model, so **your chats aren't
+sent anywhere to make them**.
+
+### Words as you type
+
+![Fix on the left, three word suggestions in the middle, Send on the right](docs/writing.png)
+
+macOS suggests the next word, or finishes the one you're typing. **Tap Send** to send. **Hold it**
+to schedule the message, as in WhatsApp.
+
+### Fix
+
+![A draft being fixed, then Undo, Change it and Send, then the styles: Fix, Polite, Friendly, Shorter, English](docs/fix.png)
+
+Corrects the grammar and smooths the flow, but keeps it sounding like you: lowercase stays
+lowercase, and Hinglish stays Hinglish. Choose a plain fix or a style: **Polite**, **Friendly**,
+**Shorter** or **English**. To ask for something else, end your draft with `//` and a note:
+
+```text
+can we meet tomorrow // say sorry for the late reply
+```
+
+Nothing is sent until you tap Send, and **Undo** brings your draft back. Fix uses Claude Haiku
+through [Claude Code](https://claude.com/claude-code). It's the only feature that needs it.
+
+### Calls
+
+![An incoming call with Decline and Accept, then the call controls: Mute, Camera, Share and End](docs/calls.png)
+
+**Accept** or **Decline** from any app. During a call, while WhatsApp is in front, you get the
+microphone, camera, screen sharing and End.
+
+### Delete
+
+![Delete this message? For me, For everyone, or cancel](docs/delete.png)
+
+The bin picks your newest message and opens WhatsApp's own question. Nothing is deleted until you
+choose **For me** or **For everyone**.
+
+### Groups where only admins can write
+
+![Read aloud, Short version and Mute, then a one-line summary, then the choice of how long to mute](docs/announcements.png)
+
+- **Read aloud** speaks the newest announcement with a voice on your Mac.
+- **Short version** gives you its main point in one line, made on your Mac.
+- **Mute** silences the group for 8 hours, a week or always.
+
+## What you need
+
+- A **MacBook Pro with a Touch Bar**, running **macOS 26 or later**.
+- **WhatsApp for Mac**, set to English. The app finds buttons and messages by their English names.
+- Apple's **Command Line Tools** for macOS 26, to build it: `xcode-select --install`.
+
+Two features need a little more:
+
+| For | You need | Without it |
+|---|---|---|
+| Replies that fit any message, and better summaries | Apple silicon with **Apple Intelligence** on | Replies from the built-in list, and the announcement's own words |
+| Fix | **Claude Code**, signed in. It counts towards your Claude usage | Everything else works |
+
+## Install
+
+```sh
+git clone https://github.com/ayuslharora/whatsapp-touchbar && cd whatsapp-touchbar
+make install
+```
+
+Then open WhatsApp and allow the app in **System Settings → Privacy & Security → Accessibility →
+WhatsAppTouchBar**. It uses this to read the open chat and to press WhatsApp's buttons for you.
+
+`make install` puts the app in `~/Applications` and adds one small launch agent, which lets macOS
+open the app when WhatsApp opens. To update, run `git pull` and `make install` again.
+
+<details>
+<summary>Keeping the permission across updates</summary>
+
+macOS ties Accessibility to an app's signature. If your keychain has a code-signing certificate named
+`ClaudeTouchBar Local Signing` (self-signed is fine), `make` uses it and the permission survives every
+rebuild. Without one, each changed build counts as a new app. Run this, then allow it again:
+
+```sh
+tccutil reset Accessibility dev.local.WhatsAppTouchBar
+```
+</details>
+
+## Privacy
+
+| What | Where it goes |
+|---|---|
+| Suggested replies, words, summaries | Stay on your Mac |
+| **Fix** | **Your draft and your note go to Anthropic**, through your own Claude Code, only when you use Fix. The rest of the chat is never included |
+| Read aloud | The Mac's own `say`. If you have a command at `~/.local/bin/speak`, it gets the text instead |
+
+- The app has no network code of its own, no analytics and no account.
+- It doesn't save your messages. It reads what WhatsApp shows on screen, in memory only.
+- It looks at the newest few messages in the open chat, not your whole history.
+- While WhatsApp is in front, a key press tells it to look again. It ignores which key it was.
+
+## Good to know
+
+- **It's early.** It has been tested on one Mac: a 13-inch M1 MacBook Pro with macOS 26.0.
+- **A WhatsApp update can break buttons.** The app works through WhatsApp's window, because there is
+  no official way to control it.
+- **It relies on a private Apple API** to show the bar over other apps. If a macOS update removes it,
+  the app quits and you keep your normal Touch Bar.
+- **Suggestions can be wrong.** Read a reply, a fix or a summary before you rely on it.
+
+## Uninstall
+
+```sh
+make uninstall
+```
+
+This removes the app, its launch agent and its Accessibility permission.
+
+## For developers
+
+It's plain Swift and AppKit, with no dependencies.
+
+```sh
+make                  # build only
+APP=build/WhatsAppTouchBar.app/Contents/MacOS/WhatsAppTouchBar
+$APP --selftest       # checks the logic, without touching WhatsApp
+$APP --preview call   # shows one layout for 2 seconds; also: writing, styles, ringing, readonly
+```
+
+WhatsApp is a trademark of its owner. The name is used here only to say what the app works with.

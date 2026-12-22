@@ -1,4 +1,4 @@
-# Throwaway demo. `make install` sets it up, `make uninstall` removes every trace.
+# `make install` sets it up, `make uninstall` removes every trace.
 APP := build/WhatsAppTouchBar.app
 LABEL := dev.local.WhatsAppTouchBar.opener
 AGENT := $(HOME)/Library/LaunchAgents/$(LABEL).plist
