@@ -1,0 +1,197 @@
+import AppKit
+
+/// Works WhatsApp through its menus and window. Message text stays in memory and is never saved or logged.
+/// Every call may block for a moment, so use `queue`, not the main thread.
+enum WhatsApp {
+    static let id = "net.whatsapp.WhatsApp"
+    static let queue = DispatchQueue(label: "whatsapp")
+
+    static var app: NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: id).first { !$0.isTerminated } }
+    static var isFront: Bool { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == id }
+
+    struct Command { let id: String; let enabled: Bool; let element: AXUIElement }
+
+    private static func get(_ e: AXUIElement, _ name: String) -> AnyObject? {
+        var v: AnyObject?
+        return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+    }
+    private static func children(_ e: AXUIElement) -> [AXUIElement] { get(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+    /// WhatsApp puts invisible direction marks in its menu names.
+    private static func clean(_ s: Any?) -> String { (s as? String ?? "").replacingOccurrences(of: "\u{200E}", with: "") }
+
+    private static func root() -> AXUIElement? {
+        guard let pid = app?.processIdentifier else { return nil }
+        let e = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(e, 1)
+        return e
+    }
+
+    /// The commands in one menu ("Chat", "Call", "View").
+    static func commands(in menu: String) -> [Command] {
+        guard let root = root(), let bar = get(root, kAXMenuBarAttribute) else { return [] }
+        guard let item = children(bar as! AXUIElement).first(where: { clean(get($0, kAXTitleAttribute)) == menu }),
+              let list = children(item).first else { return [] }
+        return children(list).map {
+            Command(id: clean(get($0, kAXIdentifierAttribute)), enabled: get($0, kAXEnabledAttribute) as? Bool ?? false, element: $0)
+        }
+    }
+
+    /// Chooses the first enabled command with one of these ids.
+    static func choose(_ ids: [String], in menu: String) -> Bool {
+        guard let c = commands(in: menu).first(where: { ids.contains($0.id) && $0.enabled }) else { return false }
+        return AXUIElementPerformAction(c.element, kAXPressAction as CFString) == .success
+    }
+
+    // MARK: the window
+
+    static func text(_ e: AXUIElement, _ name: String) -> String { clean(get(e, name)) }
+    static func press(_ e: AXUIElement) -> Bool { AXUIElementPerformAction(e, kAXPressAction as CFString) == .success }
+
+    /// Everything on screen, top down, leaving out the list of chats.
+    static func search(_ e: AXUIElement? = nil, depth: Int = 0, where match: (AXUIElement) -> Bool) -> AXUIElement? {
+        guard depth < 30, let e = e ?? root() else { return nil }
+        if depth > 0, match(e) { return e }
+        let role = text(e, kAXRoleAttribute)
+        if role == kAXMenuBarRole || ["ChatListView_TableView", "WAMessageBubbleTableViewCell"].contains(text(e, kAXIdentifierAttribute)) { return nil }
+        for c in children(e) { if let hit = search(c, depth: depth + 1, where: match) { return hit } }
+        return nil
+    }
+
+    private static var cache: [String: AXUIElement] = [:]       // only touched on `queue`
+
+    private static func find(_ id: String) -> AXUIElement? {
+        if let e = cache[id], text(e, kAXIdentifierAttribute) == id, isOnScreen(e) { return e }
+        cache[id] = search { text($0, kAXIdentifierAttribute) == id }
+        return cache[id]
+    }
+
+    /// An element kept from the last chat still answers after WhatsApp has removed it, so follow it up to its
+    /// window and check that every parent still counts it as a child.
+    static func isOnScreen(_ e: AXUIElement) -> Bool {
+        var child = e
+        for _ in 0..<30 {
+            guard let up = get(child, kAXParentAttribute) else { return false }
+            let parent = up as! AXUIElement
+            guard children(parent).contains(where: { CFEqual($0, child) }) else { return false }
+            if text(parent, kAXRoleAttribute) == kAXWindowRole { return true }
+            child = parent
+        }
+        return false
+    }
+
+    private static var composer: AXUIElement? {
+        find("ChatBar_ComposerTextView").flatMap { get($0, kAXEnabledAttribute) as? Bool == false ? nil : $0 }
+    }
+
+    struct Bubble { let message: Message; let element: AXUIElement }
+
+    /// The messages on screen in the open chat, oldest first.
+    static func bubbles() -> [Bubble] {
+        guard let table = find("ChatMessagesTableView") else { return [] }
+        return children(table).filter { text($0, kAXIdentifierAttribute) == "WAMessageBubbleTableViewCell" }
+            .map { Bubble(message: Message(text($0, kAXDescriptionAttribute)), element: $0) }
+    }
+
+    /// What is in the message box. Nil when no chat is open.
+    static func draft() -> String? { composer.map { get($0, kAXValueAttribute) as? String ?? "" } }
+
+    private static func selection(_ e: AXUIElement) -> CFRange? {
+        guard let v = get(e, kAXSelectedTextRangeAttribute) else { return nil }
+        var r = CFRange(); return AXValueGetValue(v as! AXValue, .cfRange, &r) ? r : nil
+    }
+
+    static func cursorAtEnd() -> Bool {
+        guard let e = composer, let r = selection(e) else { return true }
+        return r.length == 0 && r.location == ((get(e, kAXValueAttribute) as? String ?? "") as NSString).length
+    }
+
+    /// Puts the cursor in the message box. False if it can't be sure that keys will land there.
+    static func focusComposer() -> Bool {
+        guard isFront, let e = composer else { return false }
+        func focused() -> Bool { get(e, kAXFocusedAttribute) as? Bool ?? false }
+        if !focused() {
+            AXUIElementSetAttributeValue(e, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            usleep(120_000)
+            if !focused() { _ = press(e); usleep(150_000) }
+        }
+        return focused() && isFront
+    }
+
+    /// Swaps the whole draft. True once the message box really holds the new text.
+    static func replaceDraft(with new: String) -> Bool {
+        guard focusComposer(), let e = composer, let old = draft() else { return false }
+        let all = (old as NSString).length
+        if all > 0 {
+            var r = CFRange(location: 0, length: all)
+            AXUIElementSetAttributeValue(e, kAXSelectedTextRangeAttribute as CFString, AXValueCreate(.cfRange, &r)!)
+            usleep(80_000)
+            if selection(e)?.length != all { key(0, flags: .maskCommand); usleep(120_000) }     // Command-A
+            guard selection(e)?.length == all, isFront else { return false }
+        }
+        type(new)
+        for _ in 0..<15 { usleep(100_000); if draft() == new { return true } }
+        return false
+    }
+
+    struct Call: Equatable { var muted = false, cameraOff = false, sharing = false }
+
+    /// The call you are in, or nil. "End Call" is only enabled during one.
+    static func call() -> Call? {
+        let c = commands(in: "Call")
+        guard c.contains(where: { $0.id == "end_call" && $0.enabled }) else { return nil }
+        func has(_ id: String) -> Bool { c.contains { $0.id == id } }
+        return Call(muted: has("unmute_microphone"), cameraOff: has("turn_on_camera"), sharing: has("stop_screen_sharing"))
+    }
+
+    // MARK: keys
+
+    private static let source = CGEventSource(stateID: .hidSystemState)
+
+    static func key(_ code: CGKeyCode, flags: CGEventFlags = [], text: String? = nil) {
+        for down in [true, false] {
+            let e = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
+            e?.flags = flags
+            if let u = text.map({ Array($0.utf16) }) { e?.keyboardSetUnicodeString(stringLength: u.count, unicodeString: u) }
+            e?.post(tap: .cghidEventTap)
+        }
+    }
+
+    /// Types text. A new line is Shift-Return, because Return alone would send.
+    static func type(_ text: String) {
+        for ch in text {
+            if ch.isNewline { key(36, flags: .maskShift) } else if ch == " " { key(49) } else { key(0, text: String(ch)) }
+            usleep(1500)
+        }
+    }
+
+    /// Only ever called from the Send button.
+    static func send() -> Bool {
+        guard let d = draft(), !d.isEmpty, focusComposer() else { return false }
+        key(36); return true
+    }
+
+    // MARK: deleting
+
+    /// Your newest message on screen.
+    static func lastSent() -> Bubble? { bubbles().last { $0.message.mine && !$0.message.deleted } }
+
+    /// Picks your newest message and opens WhatsApp's own question: delete for me, or for everyone?
+    /// It stops there and never answers it. Returns what went wrong, or nil.
+    static func openDeleteChoice() -> String? {
+        if choose(["scrollChatToBottom"], in: "Chat") { usleep(400_000) }
+        guard isFront, let bubble = lastSent() else { return "None of your messages in view" }
+        func wait(_ look: () -> AXUIElement?) -> AXUIElement? {
+            for _ in 0..<12 { if let e = look() { return e }; usleep(100_000) }
+            return nil
+        }
+        AXUIElementPerformAction(bubble.element, "AXShowMenu" as CFString)
+        guard let item = wait({ search { text($0, kAXRoleAttribute) == kAXMenuItemRole && text($0, kAXIdentifierAttribute) == "delete" } }) else {
+            key(53); return "Couldn't find Delete"
+        }
+        _ = press(item)
+        // WhatsApp selects the message and shows a bin. The bin asks who to delete it for.
+        guard let count = wait({ find("Toolbar_SelectedMessageCount") }), text(count, kAXDescriptionAttribute).hasPrefix("1 "),
+              let bin = find("Toolbar_DeleteButton") else { return "Couldn't open the delete options" }
+        return press(bin) ? nil : "Couldn't open the delete options"
+    }
+}

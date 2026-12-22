@@ -1,0 +1,285 @@
+import Foundation
+import FoundationModels
+
+/// Reply ideas for the newest message you received. Ready-made ones first, else Apple's model on this Mac.
+enum Replies {
+    /// When there is nothing better to offer.
+    static let usual = ["Yes", "No", "I see"]
+
+    private static let ready: [(String, [String])] = [
+        (#"\b(happy|hapy|hbd)\b.*\b(b'?day|bday|birthday)\b|\bhbd\b|janam ?din|जन्मदिन"#, ["Thank you! 😊", "Thanks ❤️", "Means a lot!"]),
+        (#"happy (new year|diwali|holi|eid|christmas|navratri|raksha)|merry christmas|eid mubarak|शुभ"#, ["Same to you! 🎉", "Thank you! 😊", "You too ❤️"]),
+        (#"\bcongrat|\bcongo\b|badhai|mubarak|बधाई"#, ["Thank you! 😊", "Thanks 🙌", "Means a lot!"]),
+        (#"\bgood ?morning\b|\bgm\b|suprabhat"#, ["Good morning! ☀️", "Morning! 😊", "Hey!"]),
+        (#"\bgood ?night\b|\bgn\b|shubh ratri"#, ["Good night! 🌙", "Sleep well 😊", "Night!"]),
+        (#"\b(thank you|thanks|thanku|thnx|thx|tysm|ty|shukriya|dhanyavaad)\b|धन्यवाद"#, ["Welcome 😊", "Anytime 🙌", "No problem"]),
+        (#"^(?!.*\?).*\b(you|u) (look(ed)?|are|r|were) (so |very |really |too )?(good|great|nice|amazing|beautiful|handsome|pretty|cute|awesome|the best)\b|^\W*(nice|great|cool|lovely|good) (pic|photo|dp|one|work|job)\b"#, ["Thank you!", "Thanks 😊", "Haha thanks"]),
+        (#"^\W*(ok(ay)? )?(bye+|cya|see (you|ya|u)|talk later|ttyl)\b(?!.*\?)"#, ["Bye!", "See you", "Okay"]),
+        (#"^\W*(i'?m |i am )?(on my way|omw|reaching|coming)\b(?!.*\?)"#, ["Okay", "Cool", "How long?"]),
+        (#"\b(call|text|message|msg|ping|tell) (you|u) (later|soon|tomorrow|tmrw)\b(?!.*\?)"#, ["Okay", "Sure", "No problem"]),
+        (#"^\W*(hi+|hey+|hello+|hlo|yo|sup|what'?s up)\b\W*(bro|man|dude|there)?\W*$"#, ["Hey!", "Hi", "What's up?"]),
+        (#"^\W*(ok+|okay|k|kk|cool|fine|done|sure|alright|got it)\W*$"#, ["Okay", "Cool"]),
+        (#"^\W*(haha\w*|hehe\w*|lol|lmao|😂|🤣)+\W*$"#, ["Haha", "😂"]),
+        (#"\bhow (are|r) (you|u)\b|\bhow'?s it going\b"#, ["I'm good", "Not bad", "You?"]),
+        (#"\bwyd\b|\bwhat (are|r) (you|u) (doing|up to)\b"#, ["Nothing much", "Bit busy", "You?"]),
+        (#"\bwhere (are|r) (you|u)\b"#, ["On my way", "Almost there", "At home"]),
+        (#"^\W*(i'?m |i am )?(so |really |very )?sorry\b|\bmy bad\b"#, ["It's okay", "No worries"]),
+        (#"\b(love|miss) (you|u)\b"#, ["Love you too ❤️", "Miss you too", "❤️"]),
+        (#"\b(all the best|best of luck|good luck|get well|take care)\b"#, ["Thank you!", "Thanks 😊"]),
+        (#"\byou('?re| are)? (so |such a |a |very )*(lazy|idiot|dumb|stupid|mad|crazy|useless|annoying|slow|late)\b|never compliment"#, ["Haha", "Okay okay", "So mean"]),
+        (#"^\W*(so |and |hey |bro )?how (was|were|did|is|'?s)\b"#, ["Good", "Not bad", "Not great"]),
+        (#"\bi'?m (so |very |really )?(hungry|tired|sleepy|bored|cold|starving)\b"#, ["Same", "Haha", "Me too"]),
+    ]
+    private static let hindi: Set<String> = Set("""
+        hai hain nahi nhi kya kal aaj bhai yaar mein kar karo karna raha rahe rahi aur toh bhi tum mujhe tujhe kab kyu kyun acha accha haan abhi chal \
+        bata batao aana jana gaya gya gayi mera meri mere tera teri tu kitne kitna kaha kahan kidhar paise ghar bhej dega degi hu hoon ka ki ke ye wo woh \
+        koi kuch arre milte milna chalega chalna chale theek thik baje bahut bohot jaldi liya diya wala matlab sahi pakka
+        """.split { !$0.isLetter }.map(String.init))
+
+    /// Ready-made Hinglish, as Apple's model can't write it. Worded to suit anyone, whoever is asking.
+    private static let hinglish: [(String, [String])] = [
+        (#"birthday.*bh(oo|u)l|bh(oo|u)l.*birthday"#, ["Sorry yaar", "Yaad hai", "Party kab?"]),
+        (#"kharab|\bbura\b|\bfail\b|tension|pareshan"#, ["Koi na yaar", "Ho jaata hai", "Kya hua?"]),
+        (#"\bthak|neend|\bthaka"#, ["So ja", "Same yaar", "Kya hua?"]),
+        (#"\bbore?\b|\bboring\b"#, ["Same", "Call kar", "Kya kare?"]),
+        (#"\bpais[ae]\b|udha+r"#, ["Jaldi", "Thoda ruk", "Kitne the?"]),
+        (#"nah?i? (aa|ho|kar|ja|chal)\w* ?(pa\w*|sak\w*)?|nah?i aa"#, ["Thik hai", "Koi na", "Kya hua?"]),
+        (#"kitne baje|\bkab\b"#, ["Ek min", "Abhi pata nahi", "Tu bata"]),
+        (#"\bkaha+n?\b|kidhar"#, ["Ghar pe", "Raaste mein", "Tu kaha hai?"]),
+        (#"pah?unch"#, ["Haan", "Abhi nahi", "Thodi der mein"]),
+        (#"aa rah|aa?yeg|aaeg|chaleg|\bchaln?[ae]\b|\bmilte\b|\bmilna\b|\bmileg"#, ["Haan", "Nahi", "Kab?"]),
+        (#"(ho|kar|kha|mil|le) ?(gaya|gya|gayi|liya|li)\b"#, ["Haan", "Abhi nahi", "Thoda baaki"]),
+        (#"\bbhej|\bde de\b|\bkar (de|dena|lena|le)\b|\ble aa|\bpick\b"#, ["Haan", "Ek min", "Abhi nahi"]),
+        (#"kya k(a)?r"#, ["Kuch nahi", "Thoda busy", "Tu bata"]),
+        (#"\bkais[aei]\b"#, ["Badhiya", "Thik hu", "Tu bata"]),
+        (#"\bcall\b|\bphone (kar|kr|karu)"#, ["Haan kar", "Thodi der mein", "Kya hua?"]),
+        (#"\bkyu+n?\b"#, ["Aise hi", "Kuch nahi", "Baad mein"]),
+    ]
+
+    static func instant(for text: String?) -> [String]? {
+        guard let text else { return unsure }          // a photo, sticker or voice message: the app can't see what is in it
+        func first(_ table: [(String, [String])]) -> [String]? {
+            table.first { text.range(of: $0.0, options: [.regularExpression, .caseInsensitive]) != nil }?.1
+        }
+        if isAutomatic(text) { return ["Thank you!", "Thanks 😊", "Great!"] }
+        // Someone after a code or PIN never gets a helpful suggestion.
+        if first([(#"\b(otp|cvv|upi pin|atm pin|verification code)\b|account (is|has been) (blocked|suspended)"#, [""])]) != nil {
+            return ["I won't share that", "Who is this?", "No"]
+        }
+        if isHindi(text) {
+            if isSad(text) { return ["Sorry yaar", "Main hu na", "Kya hua?"] }
+            let asks = text.range(of: #"\?|\bkya\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+            return first(ready) ?? first(hinglish) ?? (asks ? ["Haan", "Nahi", "Ek min"] : ["Thik hai", "Accha", "Haan"])
+        }
+        if isSad(text) { return ["I'm so sorry", "I'm here", "Want to talk?"] }
+        if let r = first(ready) { return r }
+        return text.contains("://") ? ["Will check 👍", "Thanks!", "Nice one"] : nil
+    }
+
+    /// Coupons, offers, delivery updates and the like. A plain thank-you suits them; the AI treats them as a friend's news.
+    static func isAutomatic(_ text: String) -> Bool {
+        func has(_ p: String) -> Bool { text.range(of: p, options: [.regularExpression, .caseInsensitive]) != nil }
+        let sure = [#"\b(promo|coupon|voucher|discount) ?code\b|\buse code\b|\b\d+ ?% (off|discount|cashback)|\bflat (rs|₹|\d)"#,
+                    #"\bt ?& ?c'?s?\b|terms (and conditions )?apply|\bvalid (till|until|for|on)\b|\b(shop|order|buy|book|claim|redeem|download|recharge) now\b"#,
+                    #"offer (ends|valid)|limited[- ](time|period)|unsubscribe|reply stop|to opt out"#,
+                    #"\b(otp|code|pin)\b[^.?!]{0,40}\bis:? ?\d{4,8}\b|\b\d{4,8} is (your|the)\b"#,
+                    #"\byour (order|parcel|package|shipment|booking|payment|appointment|refund|ticket)\b.*\b(shipped|delivered|placed|confirmed|dispatched|successful|received|processed|scheduled|out for delivery)\b"#,
+                    #"\b(credited|debited) (to|from|with|by)\b"#]
+        if sure.contains(where: has) { return true }
+        // These words also turn up between friends, so they need a second sign and no question.
+        return !text.contains("?") && has(#"\b(coupons?|vouchers?|cashback|reward points|gift card)\b"#)
+            && has(#"\b(you|your|you've|get|won|earned|unlocked|congratulations|congrats|avail|redeem|claim)\b"#) && has(#"₹|\brs\.?\b|\binr\b|rupee|\d"#)
+    }
+
+    static func isHindi(_ text: String) -> Bool {
+        text.unicodeScalars.contains { (0x0900...0x097F).contains($0.value) }
+            || text.lowercased().split { !$0.isLetter }.contains { hindi.contains(String($0)) }
+    }
+
+    /// Grief and hurt, spotted by their words so that the answer never depends on the model.
+    static func isSad(_ text: String) -> Bool {
+        text.range(of: #"passed away|\bdied\b|\bdeath\b|funeral|hospital|accident|\bfailed\b|useless|depress|\bcrying\b|heartbr|broke up|breakup|lost my (mom|mum|dad|father|mother|job|dog|cat|grand\w+)|got fired|feel(ing)? (so |very |really )?(sad|low|bad|alone|lonely|down)|guzar ga|expire ho"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    static func isFormal(_ text: String) -> Bool {
+        text.first(where: \.isLetter)?.isUppercase == true && text.range(
+            of: #"\b(sir|ma'?am|madam|kindly|regards|dear|please (find|correct|send|share|submit|confirm|review|note|resend)|at your earliest|internship|interview|invoice|deadline|report|schedule[d]?|discuss)\b"#,
+            options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// The chat as the model sees it: who said what, oldest first, with long messages cut short.
+    static func script(_ chat: [Message]) -> String {
+        chat.filter { !$0.deleted }.map { ($0.mine ? "Me: " : "Friend: ") + String(($0.text ?? "(photo or sticker)").prefix(200)).replacingOccurrences(of: "\n", with: " ") }
+            .joined(separator: "\n")
+    }
+
+    /// The kinds the Mac's model sorts a message into, and the replies written for each.
+    static let kinds: [(name: String, replies: [String])] = [
+        ("yes or no question", ["Yes", "No", "Not sure"]),
+        ("question about a time, place or fact", ["Let me check", "Not sure"]),
+        ("choice between options", ["You pick", "Either is fine"]),
+        ("asks for a favour", ["Sure", "Can't, sorry", "When?"]),
+        ("invitation or plan", ["I'm in", "Can't, sorry", "What time?"]),
+        ("good news", ["Congrats!", "Nice!", "Party?"]),
+        ("sad or bad news", ["Oh no", "So sorry", "What happened?"]),
+        ("angry or upset with me", ["Sorry", "My bad", "What happened?"]),
+        ("teasing or joking", ["Haha", "Okay okay", "So mean"]),
+        ("compliment", ["Thank you!", "Thanks 😊", "You too"]),
+        ("information or update", ["Okay", "Got it", "I see"]),
+        ("small talk", ["Haha", "True", "I see"]),
+    ]
+    /// When it isn't clear what the message is.
+    static let unsure = ["Okay", "I see"]
+
+    /// Runs on this Mac only. The model names the kind of message, and the replies above answer it. It writes
+    /// a reply itself only for facts and choices, and then only in words the chat already holds.
+    static func fromMac(_ chat: [Message]) async -> [String] {
+        guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return unsure }
+        let main = gist(of: last)
+        var sorted = byGrammar(main)
+        if sorted == nil { sorted = await sort(main).map { settle($0, main) } }
+        guard let sorted, let known = kinds.first(where: { $0.name == sorted }) else { return unsure }
+        let formal = isFormal(last)
+        switch sorted {
+        case "question about a time, place or fact":
+            // Only an answer from earlier in the chat will do.
+            let source = chat.dropLast().compactMap(\.text).joined(separator: " ")
+            return source.isEmpty ? known.replies : varied(await write(chat, from: source) + known.replies)
+        case "choice between options":
+            return varied(await write(chat, from: main) + known.replies)
+        case "asks for a favour" where formal, "information or update" where formal: return ["Okay", "Sure", "Thank you"]
+        case "invitation or plan" where formal: return ["Yes", "Sorry, I can't", "What time?"]
+        default: return known.replies
+        }
+    }
+
+    private static func has(_ text: String, _ pattern: String) -> Bool { text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
+
+    /// Kinds that the shape of the sentence settles, so the model isn't asked.
+    static func byGrammar(_ text: String) -> String? {
+        if text.count < 90, has(text, #"\w+ or (the |a )?(?!not\b|what\b|something\b)\w+"#) { return "choice between options" }
+        if has(text, #"^\W*((hey|bro|dude|man|so|and|but)\W+)?(can|could|will|would) (you|u)\b|^\W*(please|pls|plz)\b|^\W*(send|give|bring|get|lend|show) me\b"#) { return "asks for a favour" }
+        if has(text, #"^\W*((hey|bro|dude|man|so|and|but)\W+)?(are|r|is|am|was|were|do|does|did|have|has|had|can|should|shall) (you|u|we|i|it|he|she|they|the|this|that|your|there)\b"#) { return "yes or no question" }
+        if has(text, #"^\W*(i |we |just |finally )*(bought|got|won) (a|an|the|my|our) (new|first|job|car|bike|phone|promotion|offer)\b"#) { return "good news" }
+        return nil
+    }
+
+    /// Corrects the model where the words rule its answer out.
+    static func settle(_ kind: String, _ text: String) -> String {
+        switch kind {
+        case "yes or no question" where has(text, #"^\W*(what|when|where|which|who|why|how)\b"#): return "question about a time, place or fact"
+        case "question about a time, place or fact", "yes or no question", "choice between options":
+            return has(text, #"\?|\b(what|when|where|which|who|whose|why|how)\b"#) ? (kind == "choice between options" ? "yes or no question" : kind) : "small talk"
+        case "compliment": return has(text, #"\b(you|your|you're|u|ur)\b"#) ? kind : "small talk"
+        default: return kind
+        }
+    }
+
+    @available(macOS 26, *)
+    private static func sort(_ text: String) async -> String? {
+        let list = DynamicGenerationSchema(name: "Kind", anyOf: kinds.map(\.name))
+        guard let schema = try? GenerationSchema(root: .init(name: "Sort", properties: [.init(name: "kind", schema: list)]), dependencies: []) else { return nil }
+        let session = LanguageModelSession(model: SystemLanguageModel(guardrails: .permissiveContentTransformations),
+                                           instructions: "A friend sent the user a chat message. Decide what kind of message it is.")
+        let r = try? await session.respond(to: "Message: \(text)", schema: schema, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 30))
+        return try? r?.content.value(String.self, forProperty: "kind")
+    }
+
+    /// Short answers whose every word is in `source`, so nothing can be made up.
+    @available(macOS 26, *)
+    private static func write(_ chat: [Message], from source: String) async -> [String] {
+        let rules = """
+            You suggest the next text in a chat between two friends, Me and Friend. Write as Me, answering Friend's last message. \
+            The answer is in the chat. Use the same words as the chat.
+            """
+        let prompt = "\(script(chat))\n\nFriend's last message: \(gist(of: chat.last?.text ?? ""))\nWhat could Me text back?"
+        let blank = "What Me would text back, plain and simple, 1 to 4 words"
+        guard let lines = await fill(rules, prompt, [blank, "A different simple answer, 1 to 4 words"]) else { return [] }
+        return grounded(check(lines, chat: chat), in: source)
+    }
+
+    static func grounded(_ ideas: [String], in source: String) -> [String] {
+        func words(_ s: String) -> [String] { s.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) }
+        let known = Set(words(source)), small: Set<String> = ["the", "a", "at", "in", "on", "by", "to", "it", "s", "is", "around", "am", "pm", "under", "near"]
+        return ideas.filter { let w = words($0).filter { !small.contains($0) }; return !w.isEmpty && w.allSatisfy(known.contains) && !$0.contains("?") }
+    }
+
+    /// The part of a long message that wants an answer: its last question, else its ending.
+    static func gist(of text: String) -> String {
+        let flat = text.replacingOccurrences(of: "\n", with: " ")
+        guard flat.count > 160 else { return flat }
+        let parts = flat.replacingOccurrences(of: #"([.?!,])\s+"#, with: "$1\n", options: .regularExpression).split(separator: "\n").map(String.init)
+        return parts.last { $0.contains("?") } ?? String(flat.suffix(160))
+    }
+
+    /// Throws out replies that shout, make up numbers, repeat the chat or hit the wrong tone.
+    static func check(_ lines: [String], chat: [Message]) -> [String] {
+        let said = chat.compactMap(\.text).joined(separator: " ").lowercased()
+        func numbers(_ s: String) -> [String] { s.split { !$0.isNumber }.map(String.init) }
+        let known = Set(numbers(said)), shouts = chat.contains { $0.mine && ($0.text.map(isShouting) ?? false) }
+        var seen = Set<String>(), out: [String] = []
+        for line in tidy(lines.map { $0.replacingOccurrences(of: #"^(Me|Friend|likely|other|question): "#, with: "", options: .regularExpression) }.joined(separator: "\n")) {
+            var t = line.lowercased() == "y" ? "yes" : line
+            if t.range(of: #"^ya+s{2,}\W*$"#, options: [.regularExpression, .caseInsensitive]) != nil { continue }
+            // "bro, why?" three times over reads like a robot.
+            t = t.replacingOccurrences(of: #"^(bro|bhai|yaar|dude|man)\b[\s,]+|[\s,]+(bro|bhai|yaar|dude)(?=\W*$)"#, with: "", options: [.regularExpression, .caseInsensitive])
+            if t.range(of: #"^(meh|brb|oops|wha|w/u|huh|idk|yas|y)\W*$"#, options: [.regularExpression, .caseInsensitive]) != nil { continue }
+            if isShouting(t), !shouts { t = t.prefix(1) + t.dropFirst().lowercased() }
+            let bare = t.lowercased().filter { $0.isLetter || $0.isNumber }
+            guard !bare.isEmpty, t.count <= 24, t.split(separator: " ").count <= 5, numbers(t).allSatisfy(known.contains), !chat.contains(where: { $0.text?.lowercased() == t.lowercased() }),
+                  seen.insert(bare).inserted else { continue }
+            out.append(t)
+        }
+        return varied(out)
+    }
+
+    /// Up to three replies that differ: one per meaning, and one question at most, which goes last.
+    static func varied(_ ideas: [String]) -> [String] {
+        let alike: [Set<String>] = [["yes", "yep", "yeah", "yea", "ya", "yup", "sure", "yes sure", "sure thing", "of course", "yes i will", "will do"],
+                                    ["no", "nah", "nope", "no sorry", "sorry no", "no way"], ["okay", "ok", "k", "kay", "alright", "fine"],
+                                    ["omg", "yikes", "wow", "oh no", "oh man", "damn", "ugh", "whoa"], ["lol", "lmao", "haha", "hehe"],
+                                    ["i'm sorry", "i'm so sorry", "sorry", "so sorry"]]
+        var used = Set<Int>(), kept: [String] = [], question: String?
+        for idea in ideas {
+            let plain = idea.lowercased().replacingOccurrences(of: "’", with: "'").filter { $0.isLetter || $0.isNumber || $0 == " " || $0 == "'" }.trimmingCharacters(in: .whitespaces)
+            if idea.contains("?") || plain.range(of: #"^(why|what|when|where|who|how|which)\b"#, options: .regularExpression) != nil {
+                if question == nil { question = idea }
+                continue
+            }
+            if let g = alike.firstIndex(where: { $0.contains(plain) }), !used.insert(g).inserted { continue }
+            let words = " \(plain) "
+            if kept.contains(where: { let k = " \($0.lowercased().filter { $0.isLetter || $0.isNumber || $0 == " " || $0 == "'" }) "; return words.contains(k) || k.contains(words) }) { continue }
+            kept.append(idea)
+        }
+        return question.map { Array(kept.prefix(2)) + [$0] } ?? Array(kept.prefix(3))
+    }
+
+    static func isShouting(_ s: String) -> Bool { s.filter(\.isLetter).count > 2 && s == s.uppercased() && s != s.lowercased() }
+
+    /// A form with two blanks. Left to write freely, the model rambles.
+    @available(macOS 26, *)
+    private static func fill(_ instructions: String, _ prompt: String, _ blanks: [String]) async -> [String]? {
+        let word = DynamicGenerationSchema(type: String.self)
+        let form = DynamicGenerationSchema(name: "Replies", properties: [
+            .init(name: "first", description: blanks[0], schema: word),
+            .init(name: "second", description: blanks[1], schema: word)])
+        guard let schema = try? GenerationSchema(root: form, dependencies: []) else { return nil }
+        let session = LanguageModelSession(model: SystemLanguageModel(guardrails: .permissiveContentTransformations), instructions: instructions)
+        guard let r = try? await session.respond(to: prompt, schema: schema, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 100)) else { return nil }
+        return ["first", "second"].compactMap { try? r.content.value(String.self, forProperty: $0) }
+    }
+
+    static func tidy(_ answer: String) -> [String] {
+        if answer.range(of: #"can(no|')t (assist|help)|unable to|as an ai|language model"#, options: [.regularExpression, .caseInsensitive]) != nil { return [] }
+        var out: [String] = []
+        for line in answer.split(whereSeparator: \.isNewline) {
+            let t = line.replacingOccurrences(of: #"^\s*(?:\d+[.)]|[-•*])\s*"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: CharacterSet(charactersIn: " \"“”*"))
+            guard !t.isEmpty, t.count <= 32, !t.contains(":"), !out.contains(t) else { continue }
+            out.append(t)
+            if out.count == 3 { break }
+        }
+        return out
+    }
+}

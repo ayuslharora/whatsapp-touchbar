@@ -1,0 +1,138 @@
+import AppKit
+
+/// Lives only as long as WhatsApp does. launchd starts it when WhatsApp opens (see the Makefile).
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let bar = Bar()
+    private var shown = false
+    private var checking = false, again = false
+    private var useless = 0         // looks in a row with nothing to offer
+    private var up = false          // our bar is on the Touch Bar
+    private var keys: Any?
+    private var timer: Timer?
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        guard Presenter.isAvailable else { NSApp.terminate(nil); return }
+        if let i = CommandLine.arguments.firstIndex(of: "--preview") {      // shows a layout for 2 seconds
+            bar.preview(CommandLine.arguments.dropFirst(i + 1).first ?? "")
+            Presenter.present(bar.touchBar); shown = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { NSApp.terminate(nil) }
+            return
+        }
+        let c = NSWorkspace.shared.notificationCenter
+        c.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in
+            let gone = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            if gone?.bundleIdentifier == WhatsApp.id { NSApp.terminate(nil) }
+        }
+        c.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.evaluate() }
+        // Something else may have taken the Touch Bar meanwhile, so show it afresh.
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            c.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.setShown(false); self?.evaluate() }
+        }
+        guard WhatsApp.app != nil else { NSApp.terminate(nil); return }     // it quit while we were starting
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        evaluate()
+    }
+
+    private func evaluate() { setShown(WhatsApp.isFront) }
+
+    private func setShown(_ on: Bool) {
+        guard on != shown else { return }
+        shown = on
+        timer?.invalidate(); timer = nil
+        if on {
+            useless = 0
+            raise(true)
+            timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.look() }
+            // A key press only means "look again now"; which key it was is ignored.
+            keys = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { self?.look() }
+            }
+            look()
+        } else {
+            if let keys { NSEvent.removeMonitor(keys) }
+            keys = nil
+            bar.leave()
+            raise(false)
+        }
+    }
+
+    private func raise(_ on: Bool) {
+        guard on != up else { return }
+        up = on
+        if on { Presenter.present(bar.touchBar) } else { Presenter.dismiss(bar.touchBar) }
+    }
+
+    private func look() {
+        guard shown, AXIsProcessTrusted() else { return }
+        guard !checking else { again = true; return }
+        checking = true
+        WhatsApp.queue.async { [weak self] in
+            let now = Bar.Look(call: WhatsApp.call(), draft: WhatsApp.draft(), recent: WhatsApp.bubbles().suffix(8).map(\.message), atEnd: WhatsApp.cursorAtEnd())
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.checking = false
+                guard self.shown else { return }
+                self.bar.update(now)
+                // No message box (only admins can write, or no chat is open): your normal Touch Bar comes back.
+                // Two looks in a row, so switching chats doesn't make it flicker.
+                self.useless = now.draft == nil && now.call == nil && !self.bar.busy ? self.useless + 1 : 0
+                self.raise(self.useless < 2)
+                if self.again { self.again = false; self.look() }
+            }
+        }
+    }
+
+    func applicationWillTerminate(_ note: Notification) { if shown { Presenter.dismiss(bar.touchBar) } }
+}
+
+if CommandLine.arguments.contains("--check") {      // finds every command, presses nothing
+    let start = Date()
+    for (menu, ids) in [("Chat", ["scrollChatToBottom"]), 
+                        ("Call", ["mute_microphone", "turn_off_camera", "start_screen_sharing", "raise_hand", "end_call"])] {
+        let all = WhatsApp.commands(in: menu)
+        for id in ids { print(menu, id, all.first { $0.id == id }.map { $0.enabled ? "on" : "off" } ?? "MISSING") }
+    }
+    print("in a call:", WhatsApp.call() != nil, "| took", Int(Date().timeIntervalSince(start) * 1000), "ms")
+    exit(0)
+}
+if CommandLine.arguments.contains("--try-delete") {      // opens the delete question, lists its buttons, then cancels
+    print("problem:", WhatsApp.openDeleteChoice() ?? "none"); usleep(700_000)
+    let words = "^(delete|cancel|undo)"
+    var cancel: AXUIElement?
+    _ = WhatsApp.search { e in
+        for name in [kAXTitleAttribute, kAXDescriptionAttribute] {
+            let t = WhatsApp.text(e, name)
+            guard t.count < 40, t.range(of: words, options: [.regularExpression, .caseInsensitive]) != nil else { continue }
+            print(WhatsApp.text(e, kAXRoleAttribute), WhatsApp.text(e, kAXIdentifierAttribute), "|", t)
+            if t.lowercased() == "cancel" { cancel = e }
+        }
+        return false
+    }
+    if let cancel { _ = WhatsApp.press(cancel) }
+    exit(0)
+}
+if CommandLine.arguments.contains("--time") {                  // how long one look takes; prints no text
+    for _ in 0..<3 {
+        let t = Date(); _ = WhatsApp.call(); let d = WhatsApp.draft(); let b = WhatsApp.bubbles()
+        print("chat open:", d != nil, "| messages:", b.count, "| readable:", b.filter { $0.message.text != nil }.count, "| mine:", b.filter(\.message.mine).count, "|", Int(Date().timeIntervalSince(t) * 1000), "ms")
+    }
+    exit(0)
+}
+if CommandLine.arguments.contains("--wait-readonly") {         // waits for a chat you can't write in; prints no text
+    for _ in 0..<280 {
+        if !WhatsApp.bubbles().isEmpty, WhatsApp.draft() == nil { usleep(700_000); if !WhatsApp.bubbles().isEmpty, WhatsApp.draft() == nil { print("read-only chat seen: no message box found"); exit(0) } }
+        sleep(2)
+    }
+    print("no read-only chat opened"); exit(1)
+}
+if CommandLine.arguments.contains("--selftest") { selfTest() }
+if !CommandLine.arguments.contains("--preview") {
+    guard WhatsApp.app != nil else { exit(0) }
+    let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+    if others.contains(where: { $0.processIdentifier != getpid() }) { exit(0) }
+}
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()

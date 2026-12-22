@@ -1,0 +1,23 @@
+import Foundation
+
+/// One message, from the label WhatsApp gives VoiceOver:
+/// "Your message, hello, 9:30 PM, Sent to Asha, Read", with a date before the time on older ones, or "message, hello, 9:30 PM, Received from Asha".
+struct Message: Equatable {
+    let label: String
+    let mine: Bool
+    /// The words, or nil for photos, stickers, calls and so on.
+    let text: String?
+    var deleted: Bool { label.range(of: "deleted this message", options: .caseInsensitive) != nil }
+
+    /// Something WhatsApp itself says in the chat, such as the encryption notice: it has no time or sender.
+    var isNote: Bool { label.range(of: #"\d{1,2}:\d{2}"#, options: .regularExpression) == nil }
+
+    init(_ label: String) {
+        self.label = label
+        mine = label.lowercased().hasPrefix("your ")
+        let end = #"(?s), (?:[^,\n]{1,30}\s)?\d{1,2}:\d{2}(?:[\s\u{202F}]?[AaPp]\.?[Mm]\.?)?, (?:Sent to|Received|Read|Delivered).*$"#
+        guard let start = label.range(of: #"^(?:Your )?message(?: from [^,]+)?, "#, options: [.regularExpression, .caseInsensitive]),
+              let tail = label.range(of: end, options: .regularExpression), start.upperBound <= tail.lowerBound else { text = nil; return }
+        text = String(label[start.upperBound..<tail.lowerBound])
+    }
+}
