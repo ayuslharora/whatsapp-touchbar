@@ -67,22 +67,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !checking else { again = true; return }
         checking = true
         WhatsApp.queue.async { [weak self] in
-            let now = Bar.Look(call: WhatsApp.call(), draft: WhatsApp.draft(), recent: WhatsApp.bubbles().suffix(8).map(\.message), atEnd: WhatsApp.cursorAtEnd())
+            let draft = WhatsApp.draft()
+            let now = Bar.Look(call: WhatsApp.call(), draft: draft, recent: WhatsApp.bubbles().suffix(8).map(\.message), atEnd: WhatsApp.cursorAtEnd(),
+                               readOnly: draft == nil && WhatsApp.isReadOnly())
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.checking = false
                 guard self.shown else { return }
-                self.bar.update(now)
-                // No message box (only admins can write, or no chat is open): your normal Touch Bar comes back.
-                // Two looks in a row, so switching chats doesn't make it flicker.
+                // Without a message box, wait for a second look: switching chats hides it for a moment.
                 self.useless = now.draft == nil && now.call == nil && !self.bar.busy ? self.useless + 1 : 0
-                self.raise(self.useless < 2)
+                if self.useless != 1 { self.bar.update(now) }
+                // Nothing to offer at all (no chat is open): your normal Touch Bar comes back.
+                self.raise(self.useless < 2 || now.readOnly)
                 if self.again { self.again = false; self.look() }
             }
         }
     }
 
-    func applicationWillTerminate(_ note: Notification) { if shown { Presenter.dismiss(bar.touchBar) } }
+    func applicationWillTerminate(_ note: Notification) { bar.leave(); if shown { Presenter.dismiss(bar.touchBar) } }
 }
 
 if CommandLine.arguments.contains("--check") {      // finds every command, presses nothing

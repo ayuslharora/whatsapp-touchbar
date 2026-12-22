@@ -92,6 +92,12 @@ enum WhatsApp {
             .map { Bubble(message: Message(text($0, kAXDescriptionAttribute)), element: $0) }
     }
 
+    /// A chat is open but has no message box: only admins can write there. Picking messages to delete also
+    /// hides the box, so that doesn't count.
+    static func isReadOnly() -> Bool {
+        composer == nil && !bubbles().isEmpty && find("Toolbar_SelectedMessageCount") == nil
+    }
+
     /// What is in the message box. Nil when no chat is open.
     static func draft() -> String? { composer.map { get($0, kAXValueAttribute) as? String ?? "" } }
 

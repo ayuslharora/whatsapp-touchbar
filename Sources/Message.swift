@@ -5,7 +5,7 @@ import Foundation
 struct Message: Equatable {
     let label: String
     let mine: Bool
-    /// The words, or nil for photos, stickers, calls and so on.
+    /// The words, or a photo's caption. Nil for plain photos, stickers, calls and so on.
     let text: String?
     var deleted: Bool { label.range(of: "deleted this message", options: .caseInsensitive) != nil }
 
@@ -14,9 +14,11 @@ struct Message: Equatable {
 
     init(_ label: String) {
         self.label = label
-        mine = label.lowercased().hasPrefix("your ")
+        // Replies and forwards have lines of their own first: "Replying to Asha." or "Forwarded."
+        let before = #"^(?:[^\n]{1,200}\.\n){0,3}"#
+        mine = label.range(of: before + "Your ", options: [.regularExpression, .caseInsensitive]) != nil
         let end = #"(?s), (?:[^,\n]{1,30}\s)?\d{1,2}:\d{2}(?:[\s\u{202F}]?[AaPp]\.?[Mm]\.?)?, (?:Sent to|Received|Read|Delivered).*$"#
-        guard let start = label.range(of: #"^(?:Your )?message(?: from [^,]+)?, "#, options: [.regularExpression, .caseInsensitive]),
+        guard let start = label.range(of: before + #"(?:Your )?(?:message|photo)(?: from [^,\n]+)?, "#, options: [.regularExpression, .caseInsensitive]),
               let tail = label.range(of: end, options: .regularExpression), start.upperBound <= tail.lowerBound else { text = nil; return }
         text = String(label[start.upperBound..<tail.lowerBound])
     }

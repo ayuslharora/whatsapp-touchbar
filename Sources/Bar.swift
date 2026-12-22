@@ -26,13 +26,18 @@ final class Pill: NSButton {
 
 /// Message box empty: delete · three reply ideas.
 /// Writing: Fix · three words · Send.   After Fix: the styles.   After a rewrite: Undo · Change it · Send.
+/// Where only admins can write: Read aloud · Short version · Mute.
 /// In a call: Mute · Camera · Share · Hand · End.
 final class Bar: NSObject, NSTouchBarDelegate {
-    enum Mode: Equatable { case empty, thinking, writing, styles, fixing, fixed, notice, call }
+    enum Mode: Equatable { case readOnly, muting, summing, summary, empty, thinking, writing, styles, fixing, fixed, notice, call }
 
     private static let green = NSColor(red: 0.07, green: 0.55, blue: 0.33, alpha: 1)
     private static let red = NSColor(red: 0.80, green: 0.18, blue: 0.16, alpha: 1)
     private static let layouts: [Mode: [String]] = [
+        .readOnly: ["read", "short", "flex", "quiet"],
+        .muting: ["quiet8", "quietWeek", "quietAlways", "flex", "quietBack"],
+        .summing: ["summing"],
+        .summary: ["summary", "flex", "summaryBack"],
         .empty: ["delete", "flex", "ideas"],
         .thinking: ["delete", "flex", "thinking"],
         .writing: ["fix", "flex", "words", "flex", "send"],
@@ -45,6 +50,11 @@ final class Bar: NSObject, NSTouchBarDelegate {
 
     private var views: [String: NSView] = [:]
     private let magic = Magic(.fixing, width: 640), pondering = Magic(.thinking, width: 570)
+    private let summing = Magic(.thinking, width: 640), summary = NSTextField(labelWithString: "")
+    private let reader = Reader()
+    private var read: Pill!
+    private enum Panel { case none, muting, summing, summary }
+    private var readOnly = false, panel = Panel.none, announcement: Message?
     private var thinking = false                    // the Mac's AI is busy with reply ideas
     private var ideaKeys: [Pill] = [], wordKeys: [Pill] = []
     private let notice = NSTextField(labelWithString: "")
@@ -96,9 +106,19 @@ final class Bar: NSObject, NSTouchBarDelegate {
         views["mute"] = mute; views["camera"] = camera; views["share"] = share
         views["hand"] = menu("Hand", "hand.raised.fill", ["raise_hand", "lower_hand"], "Call", width: 92, fail: gone)
         views["end"] = menu("End", "phone.down.fill", ["end_call"], "Call", width: 96, tint: Bar.red, fail: gone)
-        for l in [notice] {
+        read = Pill("Read aloud", symbol: "speaker.wave.2.fill", tint: Bar.green, width: 140) { [unowned self] in toggleReading() }
+        reader.onEnd = { [unowned self] in read.show("Read aloud", "speaker.wave.2.fill") }
+        views["read"] = read
+        views["short"] = Pill("Short version", symbol: "text.alignleft", width: 150) { [unowned self] in shorten() }
+        views["quiet"] = Pill("Mute", symbol: "bell.slash.fill", width: 100) { [unowned self] in panel = .muting; layOut() }
+        for (name, title, id) in [("quiet8", "8 hours", "8_hours"), ("quietWeek", "1 week", "1_week"), ("quietAlways", "Always", "always")] {
+            views[name] = Pill(title, width: 110) { [unowned self] in silence(id, title) }
+        }
+        for name in ["quietBack", "summaryBack"] { views[name] = Pill("", symbol: "xmark", width: 48) { [unowned self] in panel = .none; layOut() } }
+        views["summing"] = summing; views["summary"] = summary
+        for l in [notice, summary] {
             l.font = .systemFont(ofSize: 14, weight: .medium); l.textColor = .white; l.lineBreakMode = .byTruncatingTail
-            l.widthAnchor.constraint(lessThanOrEqualToConstant: 640).isActive = true
+            l.widthAnchor.constraint(lessThanOrEqualToConstant: l === summary ? 590 : 640).isActive = true
         }
         views["magic"] = magic; views["thinking"] = pondering; views["notice"] = notice
         let blank = NSView(); blank.widthAnchor.constraint(equalToConstant: 1).isActive = true
@@ -140,9 +160,11 @@ final class Bar: NSObject, NSTouchBarDelegate {
 
     private func layOut() {
         let now: Mode = noticeWork != nil ? .notice : working ? .fixing : call != nil ? .call
+            : readOnly ? [.none: .readOnly, .muting: .muting, .summing: .summing, .summary: .summary][panel]!
             : draft.isEmpty ? (thinking ? .thinking : .empty) : choosing ? .styles : fixed != nil ? .fixed : .writing
         guard now != mode else { return }
         mode = now
+        if now == .summing { summing.start("Finding the main point") } else { summing.stop() }
         if now == .thinking { pondering.start("Thinking of a reply") } else { pondering.stop() }
         touchBar.defaultItemIdentifiers = Bar.ids(Bar.layouts[now]!)
     }
@@ -161,7 +183,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     /// Showing something that shouldn't be cut off.
     var busy: Bool { working || noticeWork != nil }
 
-    struct Look { var call: WhatsApp.Call?; var draft: String?; var recent: [Message] = []; var atEnd = true }
+    struct Look { var call: WhatsApp.Call?; var draft: String?; var recent: [Message] = []; var atEnd = true; var readOnly = false }
 
     func update(_ now: Look) {
         if now.call != call {
@@ -172,6 +194,12 @@ final class Bar: NSObject, NSTouchBarDelegate {
                 share.show(c.sharing ? "Stop" : "Share", "rectangle.on.rectangle")
             }
         }
+        // The newest message with words in it. A new one closes what was open for the old one.
+        let newest = now.recent.last { $0.text != nil && !$0.isNote }
+        if now.readOnly != readOnly || newest != announcement {
+            readOnly = now.readOnly; announcement = newest; panel = .none; reader.stop()
+        }
+        if readOnly { draft = ""; fixed = nil; choosing = false; thinking = false; ideasFor = nil; layOut(); return }
         draft = now.draft ?? ""
         if draft.isEmpty { choosing = false }
         if let f = fixed, f.after != draft { fixed = nil }
@@ -211,7 +239,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
     }
 
-    func leave() { choosing = false; layOut() }
+    func leave() { choosing = false; panel = .none; reader.stop(); layOut() }
 
     // MARK: taps. Each checks again that WhatsApp is in front.
 
@@ -247,6 +275,37 @@ final class Bar: NSObject, NSTouchBarDelegate {
     }
 
     private func send() { run { WhatsApp.send() ? nil : "Couldn't send" } }
+
+    // MARK: where you can only read
+
+    private func toggleReading() {
+        if reader.isReading { reader.stop(); return }
+        guard let text = announcement?.text else { say("No written message in view"); return }
+        read.show("Stop", "stop.fill")
+        reader.start(text)
+    }
+
+    private func shorten() {
+        guard let message = announcement, let text = message.text else { say("No written message in view"); return }
+        panel = .summing
+        layOut()
+        Task { @MainActor [weak self] in
+            let line = await Summary.make(text)
+            guard let self, self.announcement == message, self.panel == .summing else { return }
+            self.summary.stringValue = line
+            self.panel = .summary
+            self.layOut()
+        }
+    }
+
+    private func silence(_ id: String, _ title: String) {
+        panel = .none
+        guard allowed() else { return }
+        WhatsApp.queue.async { [weak self] in
+            let ok = WhatsApp.choose([id], in: "Chat")
+            DispatchQueue.main.async { self?.say(ok ? "Muted: \(title.lowercased())" : "Couldn't mute. It may be muted already") }
+        }
+    }
 
     // MARK: fixing the draft
 
@@ -292,6 +351,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "writing": draft = "x"; label(wordKeys, ["tomorrow", "today", "tonight"])
         case "styles": draft = "x"; choosing = true
         case "thinking": thinking = true
+        case "readonly": readOnly = true
+        case "muting": readOnly = true; panel = .muting
+        case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"
         case "fixing": draft = "x"; working = true; magic.start("bro i was thinking we should do the goa trip in january only")
         case "fixed": draft = "x"; fixed = ("", "x")
         case "call": call = .init()
