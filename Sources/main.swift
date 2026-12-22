@@ -30,6 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard WhatsApp.app != nil else { NSApp.terminate(nil); return }     // it quit while we were starting
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        // Runs behind other apps too, because a call can come at any time.
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.look() }
         evaluate()
     }
 
@@ -38,11 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setShown(_ on: Bool) {
         guard on != shown else { return }
         shown = on
-        timer?.invalidate(); timer = nil
         if on {
             useless = 0
             raise(true)
-            timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.look() }
             // A key press only means "look again now"; which key it was is ignored.
             keys = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { self?.look() }
@@ -63,17 +63,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func look() {
-        guard shown, AXIsProcessTrusted() else { return }
+        guard AXIsProcessTrusted() else { return }
         guard !checking else { again = true; return }
         checking = true
+        let front = shown
         WhatsApp.queue.async { [weak self] in
+            let ringing = WhatsApp.isRinging()
+            guard front, !ringing else {        // behind another app, only a call matters
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.checking = false
+                    self.bar.ring(ringing)
+                    if ringing { self.useless = 0; self.raise(true) } else if !self.shown { self.raise(false) }
+                    if self.again { self.again = false; self.look() }
+                }
+                return
+            }
             let draft = WhatsApp.draft()
             let now = Bar.Look(call: WhatsApp.call(), draft: draft, recent: WhatsApp.bubbles().suffix(8).map(\.message), atEnd: WhatsApp.cursorAtEnd(),
                                readOnly: draft == nil && WhatsApp.isReadOnly())
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.checking = false
-                guard self.shown else { return }
+                self.bar.ring(false)
+                guard self.shown else { self.raise(false); return }
                 // Without a message box, wait for a second look: switching chats hides it for a moment.
                 self.useless = now.draft == nil && now.call == nil && !self.bar.busy ? self.useless + 1 : 0
                 if self.useless != 1 { self.bar.update(now) }
@@ -84,13 +97,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func applicationWillTerminate(_ note: Notification) { bar.leave(); if shown { Presenter.dismiss(bar.touchBar) } }
+    func applicationWillTerminate(_ note: Notification) { bar.leave(); if up { Presenter.dismiss(bar.touchBar) } }
 }
 
 if CommandLine.arguments.contains("--check") {      // finds every command, presses nothing
     let start = Date()
     for (menu, ids) in [("Chat", ["scrollChatToBottom"]), 
-                        ("Call", ["mute_microphone", "turn_off_camera", "start_screen_sharing", "raise_hand", "end_call"])] {
+                        ("Call", ["mute_microphone", "turn_off_camera", "start_screen_sharing", "end_call"])] {
         let all = WhatsApp.commands(in: menu)
         for id in ids { print(menu, id, all.first { $0.id == id }.map { $0.enabled ? "on" : "off" } ?? "MISSING") }
     }

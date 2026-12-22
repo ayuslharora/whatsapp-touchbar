@@ -27,9 +27,10 @@ final class Pill: NSButton {
 /// Message box empty: delete · three reply ideas.
 /// Writing: Fix · three words · Send.   After Fix: the styles.   After a rewrite: Undo · Change it · Send.
 /// Where only admins can write: Read aloud · Short version · Mute.
-/// In a call: Mute · Camera · Share · Hand · End.
+/// When a call comes in, whichever app is in front: Decline · Accept.
+/// In a call: Mute · Camera · Share · End.
 final class Bar: NSObject, NSTouchBarDelegate {
-    enum Mode: Equatable { case readOnly, muting, summing, summary, empty, thinking, writing, styles, fixing, fixed, notice, call }
+    enum Mode: Equatable { case readOnly, muting, summing, summary, empty, thinking, writing, styles, fixing, fixed, notice, ringing, call }
 
     private static let green = NSColor(red: 0.07, green: 0.55, blue: 0.33, alpha: 1)
     private static let red = NSColor(red: 0.80, green: 0.18, blue: 0.16, alpha: 1)
@@ -45,7 +46,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
         .fixed: ["undoFix", "again", "flex", "sendFixed"],
         .fixing: ["magic"],
         .notice: ["notice"],
-        .call: ["mute", "camera", "share", "hand", "flex", "end"],
+        .ringing: ["incoming", "flex", "decline", "answer"],
+        .call: ["mute", "camera", "share", "flex", "end"],
     ]
 
     private var views: [String: NSView] = [:]
@@ -62,6 +64,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
 
     // What is going on. Main thread only.
     private var call: WhatsApp.Call?
+    private var ringingSince: Date?
+    private let incoming = NSTextField(labelWithString: "WhatsApp call")
     private var draft = ""
     private var choosing = false
     private var fixed: (before: String, after: String)?
@@ -100,11 +104,13 @@ final class Bar: NSObject, NSTouchBarDelegate {
         views["again"] = Pill("Change it", symbol: "sparkles", width: 124) { [unowned self] in fixed = nil; choosing = true; layOut() }
 
         let gone = "Not available right now"
-        mute = menu("Mute", "mic.fill", ["mute_microphone", "unmute_microphone"], "Call", width: 108, fail: gone)
-        camera = menu("Camera", "video.fill", ["turn_off_camera", "turn_on_camera"], "Call", width: 112, fail: gone)
+        mute = Pill("Mute", symbol: "mic.fill", width: 108) { [unowned self] in run { WhatsApp.toggleMic() ? nil : gone } }
+        camera = Pill("Camera on", symbol: "video.fill", width: 134) { [unowned self] in run { WhatsApp.toggleCamera() ? nil : gone } }
+        views["incoming"] = incoming
+        views["decline"] = Pill("Decline", symbol: "phone.down.fill", tint: Bar.red, width: 150) { [unowned self] in answer(.decline) }
+        views["answer"] = Pill("Accept", symbol: "phone.fill", tint: Bar.green, width: 150) { [unowned self] in answer(.accept) }
         share = menu("Share", "rectangle.on.rectangle", ["start_screen_sharing", "stop_screen_sharing"], "Call", width: 96, fail: gone)
         views["mute"] = mute; views["camera"] = camera; views["share"] = share
-        views["hand"] = menu("Hand", "hand.raised.fill", ["raise_hand", "lower_hand"], "Call", width: 92, fail: gone)
         views["end"] = menu("End", "phone.down.fill", ["end_call"], "Call", width: 96, tint: Bar.red, fail: gone)
         read = Pill("Read aloud", symbol: "speaker.wave.2.fill", tint: Bar.green, width: 140) { [unowned self] in toggleReading() }
         reader.onEnd = { [unowned self] in read.show("Read aloud", "speaker.wave.2.fill") }
@@ -116,7 +122,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
         for name in ["quietBack", "summaryBack"] { views[name] = Pill("", symbol: "xmark", width: 48) { [unowned self] in panel = .none; layOut() } }
         views["summing"] = summing; views["summary"] = summary
-        for l in [notice, summary] {
+        for l in [notice, summary, incoming] {
             l.font = .systemFont(ofSize: 14, weight: .medium); l.textColor = .white; l.lineBreakMode = .byTruncatingTail
             l.widthAnchor.constraint(lessThanOrEqualToConstant: l === summary ? 590 : 640).isActive = true
         }
@@ -159,7 +165,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     }
 
     private func layOut() {
-        let now: Mode = noticeWork != nil ? .notice : working ? .fixing : call != nil ? .call
+        let now: Mode = noticeWork != nil ? .notice : ringingSince != nil ? .ringing : working ? .fixing : call != nil ? .call
             : readOnly ? [.none: .readOnly, .muting: .muting, .summing: .summing, .summary: .summary][panel]!
             : draft.isEmpty ? (thinking ? .thinking : .empty) : choosing ? .styles : fixed != nil ? .fixed : .writing
         guard now != mode else { return }
@@ -190,7 +196,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
             call = now.call
             if let c = now.call {
                 mute.show(c.muted ? "Unmute" : "Mute", c.muted ? "mic.slash.fill" : "mic.fill")
-                camera.show("Camera", c.cameraOff ? "video.slash.fill" : "video.fill")
+                camera.show(c.cameraOff ? "Camera on" : "Camera off", c.cameraOff ? "video.fill" : "video.slash.fill")
                 share.show(c.sharing ? "Stop" : "Share", "rectangle.on.rectangle")
             }
         }
@@ -206,6 +212,20 @@ final class Bar: NSObject, NSTouchBarDelegate {
         suggestWords(atEnd: now.atEnd)
         suggestReplies(now.recent)
         layOut()
+    }
+
+    /// A call is ringing, or has stopped ringing.
+    func ring(_ on: Bool) {
+        guard on != (ringingSince != nil) else { return }
+        ringingSince = on ? Date() : nil
+        layOut()
+    }
+
+    private func answer(_ a: WhatsApp.Answer) {
+        // The buttons appear by surprise: a tap meant for what was there before must not answer the call.
+        guard let since = ringingSince, Date().timeIntervalSince(since) > 0.7 else { return }
+        say(a == .accept ? "Answering" : "Declining", for: 1.5)
+        run { WhatsApp.answer(a) ? nil : a == .accept ? "Couldn't answer" : "Couldn't decline" }
     }
 
     private func suggestWords(atEnd: Bool) {
@@ -356,7 +376,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"
         case "fixing": draft = "x"; working = true; magic.start("bro i was thinking we should do the goa trip in january only")
         case "fixed": draft = "x"; fixed = ("", "x")
-        case "call": call = .init()
+        case "call": call = .init(cameraOff: true)
+        case "ringing": ringingSince = Date()
         default: ideas = Replies.instant(for: "happy birthday")!; label(ideaKeys, ideas)
         }
         layOut()

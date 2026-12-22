@@ -141,12 +141,126 @@ enum WhatsApp {
 
     struct Call: Equatable { var muted = false, cameraOff = false, sharing = false }
 
+    /// Windows other than the one with your chats: a call has its own.
+    private static func callWindows() -> [AXUIElement] {
+        guard let root = root() else { return [] }
+        let all = get(root, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        chatWindows.removeAll { old in !all.contains { CFEqual($0, old) } }
+        return all.filter { w in
+            if chatWindows.contains(where: { CFEqual($0, w) }) { return false }
+            guard search(w, where: { text($0, kAXIdentifierAttribute).hasPrefix("SidebarButton_") }) != nil else { return true }
+            chatWindows.append(w)
+            return false
+        }
+    }
+    private static var chatWindows: [AXUIElement] = []          // only touched on `queue`
+
+    /// A button in the call window, by the names it can have.
+    private static func callButton(_ names: Set<String>) -> AXUIElement? {
+        for w in callWindows() {
+            if let b = search(w, where: { text($0, kAXRoleAttribute) == kAXButtonRole && names.contains(name(of: $0)) }) { return b }
+        }
+        return nil
+    }
+    private static func name(of e: AXUIElement) -> String {
+        let label = text(e, kAXDescriptionAttribute)
+        return (label.isEmpty ? text(e, kAXTitleAttribute) : label).lowercased()
+    }
+
+    /// WhatsApp's menu only ever says "Turn Off Camera", so the camera is worked from the call window.
+    /// In a voice call its button is called "video call".
+    static let cameraOff: Set<String> = ["video call", "camera off", "turn on camera"], cameraOn: Set<String> = ["camera on", "turn off camera"]
+    static let micOff: Set<String> = ["mute on", "turn on mic"], micOn: Set<String> = ["mute off", "turn off mic"]
+
+    static func toggleCamera() -> Bool {
+        if let b = callButton(cameraOff.union(cameraOn)) { return press(b) }
+        return choose(["turn_off_camera", "turn_on_camera"], in: "Call")
+    }
+    static func toggleMic() -> Bool {
+        if let b = callButton(micOff.union(micOn)) { return press(b) }
+        return choose(["mute_microphone", "unmute_microphone"], in: "Call")
+    }
+
+    // MARK: a call coming in
+
+    enum Answer { case accept, decline }
+
+    /// What a button on the ringing screen does. "End & accept" and "Accept video switch" are left alone on purpose.
+    static func answer(id: String, name: String) -> Answer? {
+        if ["CallUI_AcceptButton", "CallUI_JoinButton", "AcceptVoiceCallButton", "AcceptVideoCallButton"].contains(id) { return .accept }
+        if ["CallUI_DeclineButton", "CallUI_IgnoreButton", "CallUI_Decline", "CallUI_Ignore"].contains(id) { return .decline }
+        switch name.lowercased() {
+        case "accept", "accept call", "answer", "answer call", "join", "join call": return .accept
+        case "decline", "decline call", "ignore", "ignore call": return .decline
+        default: return nil
+        }
+    }
+
+    /// The two buttons of a ringing call, in WhatsApp's call window or on its notification. Nil unless both are there.
+    private static func ringingButtons() -> (accept: () -> Bool, decline: () -> Bool)? {
+        for w in callWindows() {
+            var yes: AXUIElement?, no: AXUIElement?
+            _ = search(w) { e in
+                guard text(e, kAXRoleAttribute) == kAXButtonRole else { return false }
+                switch answer(id: text(e, kAXIdentifierAttribute), name: name(of: e)) {
+                case .accept?: yes = yes ?? e
+                case .decline?: no = no ?? e
+                case nil: break
+                }
+                return yes != nil && no != nil
+            }
+            if let yes, let no { return ({ press(yes) }, { press(no) }) }
+        }
+        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.notificationcenterui").first?.processIdentifier else { return nil }
+        let center = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(center, 1)
+        var found: (accept: () -> Bool, decline: () -> Bool)?
+        for w in get(center, kAXWindowsAttribute) as? [AXUIElement] ?? [] {
+            _ = search(w) { e in
+                guard text(e, kAXSubroleAttribute).hasPrefix("AXNotificationCenter"), text(e, kAXDescriptionAttribute).hasPrefix("WhatsApp") else { return false }
+                var list: CFArray?
+                AXUIElementCopyActionNames(e, &list)
+                // Looks like "Name:Accept\nTarget:0x0\nSelector:(null)".
+                func action(_ kind: Answer) -> String? {
+                    (list as? [String] ?? []).first { a in
+                        guard a.hasPrefix("Name:"), let line = a.dropFirst(5).split(separator: "\n").first else { return false }
+                        return answer(id: "", name: clean(String(line))) == kind
+                    }
+                }
+                guard let yes = action(.accept), let no = action(.decline) else { return false }
+                found = ({ AXUIElementPerformAction(e, yes as CFString) == .success }, { AXUIElementPerformAction(e, no as CFString) == .success })
+                return true
+            }
+            if found != nil { return found }
+        }
+        return nil
+    }
+
+    static func isRinging() -> Bool { ringingButtons() != nil }
+
+    /// Only ever called from the Accept and Decline buttons.
+    static func answer(_ a: Answer) -> Bool {
+        guard let b = ringingButtons() else { return false }
+        return a == .accept ? b.accept() : b.decline()
+    }
+
     /// The call you are in, or nil. "End Call" is only enabled during one.
     static func call() -> Call? {
         let c = commands(in: "Call")
         guard c.contains(where: { $0.id == "end_call" && $0.enabled }) else { return nil }
         func has(_ id: String) -> Bool { c.contains { $0.id == id } }
-        return Call(muted: has("unmute_microphone"), cameraOff: has("turn_on_camera"), sharing: has("stop_screen_sharing"))
+        // The call window knows better than the menu, when it can be read.
+        var mic: Bool?, camera: Bool?
+        for w in callWindows() {
+            _ = search(w) { e in
+                guard text(e, kAXRoleAttribute) == kAXButtonRole else { return false }
+                let n = name(of: e)
+                if cameraOff.contains(n) { camera = true } else if cameraOn.contains(n) { camera = false }
+                if micOff.contains(n) { mic = true } else if micOn.contains(n) { mic = false }
+                return mic != nil && camera != nil
+            }
+        }
+        return Call(muted: mic ?? has("unmute_microphone"), cameraOff: camera ?? has("turn_on_camera"), sharing: has("stop_screen_sharing"))
     }
 
     // MARK: keys
