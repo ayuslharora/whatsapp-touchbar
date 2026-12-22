@@ -25,6 +25,6 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as out:
         frames = [(f"{i:04d}", i / FPS) for i in range(round(FPS * LENGTH))]
         asyncio.run(shoot(out, frames))
-        pages = (Image.open(f"{out}/{name}.png").convert("RGB") for name, _ in frames)
+        pages = (Image.open(f"{out}/{name}.png").convert("RGB").resize((1160, 834), Image.LANCZOS) for name, _ in frames)
         next(pages).save(HERE.parent / "demo.webp", save_all=True, append_images=pages, duration=[33, 33, 34] * (len(frames) // 3),
-                         loop=0, quality=72, method=2, kmin=299, kmax=300)     # few full pictures: far smaller
+                         loop=0, quality=85, method=2, kmin=299, kmax=300)     # few full pictures: far smaller
