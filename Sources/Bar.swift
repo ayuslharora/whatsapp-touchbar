@@ -225,7 +225,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         // The buttons appear by surprise: a tap meant for what was there before must not answer the call.
         guard let since = ringingSince, Date().timeIntervalSince(since) > 0.7 else { return }
         say(a == .accept ? "Answering" : "Declining", for: 1.5)
-        run { WhatsApp.answer(a) ? nil : a == .accept ? "Couldn't answer" : "Couldn't decline" }
+        run(behind: true) { WhatsApp.answer(a) ? nil : a == .accept ? "Couldn't answer" : "Couldn't decline" }
     }
 
     private func suggestWords(atEnd: Bool) {
@@ -263,14 +263,15 @@ final class Bar: NSObject, NSTouchBarDelegate {
 
     // MARK: taps. Each checks again that WhatsApp is in front.
 
-    private func allowed() -> Bool {
-        guard WhatsApp.isFront else { return false }
+    /// Everything but answering a call needs WhatsApp in front, so nothing is typed or pressed behind your back.
+    private func allowed(behind: Bool = false) -> Bool {
+        guard behind || WhatsApp.isFront else { return false }
         guard AXIsProcessTrusted() else { say("Allow WhatsAppTouchBar in System Settings › Accessibility"); return false }
         return true
     }
 
-    private func run(_ work: @escaping () -> String?) {
-        guard allowed() else { return }
+    private func run(behind: Bool = false, _ work: @escaping () -> String?) {
+        guard allowed(behind: behind) else { return }
         WhatsApp.queue.async { [weak self] in
             if let problem = work() { DispatchQueue.main.async { self?.say(problem) } }
         }

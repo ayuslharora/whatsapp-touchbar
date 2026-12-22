@@ -240,8 +240,14 @@ enum WhatsApp {
 
     /// Only ever called from the Accept and Decline buttons.
     static func answer(_ a: Answer) -> Bool {
-        guard let b = ringingButtons() else { return false }
-        return a == .accept ? b.accept() : b.decline()
+        // Judge by whether it stops ringing: a press can report an error and still work, or the other way round.
+        for attempt in 0..<2 {
+            guard let b = ringingButtons() else { return attempt > 0 }
+            if attempt == 1 { app?.activate(); usleep(400_000) }
+            _ = a == .accept ? b.accept() : b.decline()
+            for _ in 0..<8 { usleep(150_000); if !isRinging() { return true } }
+        }
+        return false
     }
 
     /// The call you are in, or nil. "End Call" is only enabled during one.
