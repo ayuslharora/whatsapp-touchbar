@@ -87,6 +87,11 @@ func selfTest() -> Never {
     check("note", Fixer.split("hey cant come // make it polite").note, "make it polite")
     check("link", Fixer.split("see https://a.com/b").text, "see https://a.com/b")
     check("partial", Words.partial("see you tom"), "tom")
+    for (typed, word) in [("nolej", "knowledge"), ("avelable", "available"), ("sikology", "psychology"), ("shedjule", "schedule"), ("definatly", "definitely")] {
+        check("sounds like \(word)", Spelling.shared.guesses(for: typed).contains(word), true)
+    }
+    check("common first", Words.merge(["averrable"], ["available"], typed: "avelable"), ["available", "averrable"])
+    check("unfinished word", Words.merge(["different", "difference"], ["deaf"], typed: "diffe"), ["different", "difference"])
     check("instructions", Fixer.rules.hasPrefix("You are a careful editor") && Fixer.rules.hasSuffix("Output only the edited message."), true)
     check("edit", Fixer.isEdit("i won't get time", of: "i will not getting time"), true)
     check("chatty", Fixer.isEdit("Here's a cleaner version:\n\n\"Sorry\"", of: "sorry i could not able to pick your call"), false)

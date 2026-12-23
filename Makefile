@@ -7,9 +7,10 @@ CERT := ClaudeTouchBar Local Signing
 SIGN := $(shell security find-identity -p codesigning | grep -q "$(CERT)" && echo "$(CERT)" || echo -)
 .PHONY: all install uninstall
 all:
-	mkdir -p $(APP)/Contents/MacOS
+	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	swiftc -O -o $(APP)/Contents/MacOS/WhatsAppTouchBar Sources/*.swift
 	cp Info.plist $(APP)/Contents/
+	cp Resources/* $(APP)/Contents/Resources/
 	codesign --force --sign "$(SIGN)" $(APP)
 install: all
 	-launchctl bootout gui/$$(id -u)/$(LABEL) 2>/dev/null

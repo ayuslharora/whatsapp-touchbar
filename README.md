@@ -46,8 +46,10 @@ sent anywhere to make them**.
 
 ![Fix on the left, three word suggestions in the middle, Send on the right](docs/writing.png)
 
-macOS suggests the next word, or finishes the one you're typing. **Tap Send** to send. **Hold it**
-to schedule the message, as in WhatsApp.
+macOS suggests the next word, or finishes the one you're typing. If your spelling is far off, the app
+also looks for words that sound the same, so "nolej" offers "knowledge".
+
+**Tap Send** to send. **Hold it** to schedule the message, as in WhatsApp.
 
 ### Fix
 
@@ -173,7 +175,8 @@ If you built it from source, run `make uninstall` instead.
 
 ## For developers
 
-It's plain Swift and AppKit, with no dependencies.
+It's plain Swift and AppKit, with no dependencies. The word list in `Resources` comes from
+[SCOWL](http://wordlist.aspell.net), under [its own licence](Resources/word-list-license.txt).
 
 ```sh
 make                  # build only
