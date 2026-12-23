@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 func selfTest() -> Never {
     var bad = 0
@@ -132,5 +132,9 @@ func selfTest() -> Never {
     check("changed words", Magic.view("what do you say", was: "what you say").filter(\.changed).map(\.word), ["do"])
     check("nothing changed", Magic.view("all good", was: "all good").contains(where: \.changed), false)
     check("long message starts near the change", Magic.view(String(repeating: "word ", count: 30) + "went", was: String(repeating: "word ", count: 30) + "goed").map(\.word), ["…", "word", "word", "word", "went"])
+    let font: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 15)]
+    let long = Magic.fit(NSAttributedString(string: String(repeating: "yes 😊 ", count: 60), attributes: font), in: 600)
+    check("long line fits", long.size().width <= 600 && long.size().width > 560 && long.string.hasSuffix("…"), true)
+    check("short line untouched", Magic.fit(NSAttributedString(string: "hello", attributes: font), in: 600).string, "hello")
     print(bad == 0 ? "all passed" : "\(bad) failed"); exit(bad == 0 ? 0 : 1)
 }

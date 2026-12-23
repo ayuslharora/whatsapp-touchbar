@@ -475,11 +475,14 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "muting": readOnly = true; panel = .muting
         case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"
         case "fixing": draft = "x"; working = true; magic.start("bro i was thinking we should do the goa trip in january only")
-        case "finish":
+        case "finish", "finishlong":
+            let more = name == "finish" ? "" : " and please tell to everyone in the group also because they are asking me since morning about the hotel and the train tickets"
+            let old = "bro i was thinking that we should go to goa in january only, what you say" + more
+            let new = "bro i was thinking we should go to goa in january only, what do you say" + more.replacingOccurrences(of: "tell to", with: "tell")
             draft = "x"; working = true
-            magic.start("bro i was thinking that we should go to goa in january only, what you say")
+            magic.start(old)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in
-                magic.finish("bro i was thinking we should go to goa in january only, what do you say", was: "bro i was thinking that we should go to goa in january only, what you say")
+                magic.finish(new, was: old)
                 DispatchQueue.main.asyncAfter(deadline: .now() + Magic.ending) { [self] in working = false; magic.stop(); fixed = ("", "x"); layOut() }
             }
         case "fixed": draft = "x"; fixed = ("", "x")

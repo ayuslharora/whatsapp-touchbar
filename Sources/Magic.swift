@@ -1,7 +1,7 @@
 import AppKit
 
 /// Shown while the app is busy. Fixing a draft: a wand taps, light sweeps across your own words, and sparks follow it.
-/// Then the corrected words sweep in, with what changed in green.
+/// Then the corrected words light up, with what changed in green.
 /// Thinking of replies: three dots rise in turn beside a calmer sweep.
 /// Core Animation does the moving, so the app itself stays idle.
 final class Magic: NSView {
@@ -36,36 +36,50 @@ final class Magic: NSView {
         CATransaction.commit()
     }
 
-    /// The fixed text appears from left to right behind a bright edge.
+    /// The fixed text is there at once, dim, and lights up from left to right. Nothing is ever covered.
     func finish(_ new: String, was old: String) {
         guard style == .fixing else { return }
         stop()
         CATransaction.begin(); CATransaction.setDisableActions(true)
         addTick()
-        let string = NSMutableAttributedString(), font = NSFont.systemFont(ofSize: 15, weight: .medium)
-        for (i, w) in Magic.view(new, was: old).enumerated() {
-            string.append(NSAttributedString(string: (i == 0 ? "" : " ") + w.word, attributes: [.font: font, .foregroundColor: w.changed ? Magic.green : NSColor.white]))
+        let words = Magic.view(new, was: old), font = NSFont.systemFont(ofSize: 15, weight: .medium), dim = NSColor(white: 0.45, alpha: 1)
+        func line(lit: Bool) -> CATextLayer {
+            let string = NSMutableAttributedString()
+            for (i, w) in words.enumerated() {
+                string.append(NSAttributedString(string: (i == 0 ? "" : " ") + w.word, attributes: [.font: font, .foregroundColor: !lit ? dim : w.changed ? Magic.green : .white]))
+            }
+            let fitted = Magic.fit(string, in: width - Magic.textStart), size = fitted.size(), text = CATextLayer()
+            text.string = fitted; text.contentsScale = 2
+            text.frame = CGRect(x: Magic.textStart, y: (30 - ceil(size.height)) / 2, width: ceil(size.width) + 2, height: ceil(size.height))
+            layer?.addSublayer(text)
+            return text
         }
-        let size = string.size(), length = min(ceil(size.width) + 2, width - Magic.textStart), height = ceil(size.height)
-        let text = CATextLayer()
-        text.string = string; text.truncationMode = .end; text.contentsScale = 2
-        text.frame = CGRect(x: Magic.textStart, y: (30 - height) / 2, width: length, height: height)
-        let cover = CALayer()
-        cover.backgroundColor = .white; cover.anchorPoint = .zero; cover.bounds = CGRect(x: 0, y: 0, width: length, height: height)
-        text.mask = cover
-        let edge = CAGradientLayer()
-        edge.startPoint = CGPoint(x: 0, y: 0.5); edge.endPoint = CGPoint(x: 1, y: 0.5)
-        edge.colors = [Magic.green.withAlphaComponent(0), Magic.green.withAlphaComponent(0.55)].map(\.cgColor)
-        edge.bounds = CGRect(x: 0, y: 0, width: 60, height: 22); edge.cornerRadius = 4; edge.opacity = 0
-        layer?.addSublayer(edge)
-        layer?.addSublayer(text)         // above the light, so no letter is hidden
-        let time = 0.4, ease = CAMediaTimingFunction(name: .easeOut)
-        let open = CABasicAnimation(keyPath: "bounds.size.width"); open.fromValue = 0; open.toValue = length
-        let run = CABasicAnimation(keyPath: "position"); run.fromValue = CGPoint(x: Magic.textStart - 30, y: 15); run.toValue = CGPoint(x: Magic.textStart + length - 30, y: 15)
-        let glow = CAKeyframeAnimation(keyPath: "opacity"); glow.values = [0.9, 0.9, 0]; glow.keyTimes = [0, 0.75, 1]
-        for a in [open, run, glow] as [CAAnimation] { a.duration = time; a.timingFunction = ease }
-        cover.add(open, forKey: nil); edge.add(run, forKey: nil); edge.add(glow, forKey: nil)
+        _ = line(lit: false)
+        let bright = line(lit: true), light = CAGradientLayer()
+        light.frame = bright.bounds
+        light.startPoint = CGPoint(x: 0, y: 0.5); light.endPoint = CGPoint(x: 1, y: 0.5)
+        light.colors = [NSColor.white, NSColor.white.withAlphaComponent(0)].map(\.cgColor)
+        light.locations = [1, 1.3]
+        bright.mask = light
+        let run = CABasicAnimation(keyPath: "locations")
+        run.fromValue = [-0.3, 0]; run.toValue = [1, 1.3]
+        run.duration = 0.45; run.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        light.add(run, forKey: nil)
         CATransaction.commit()
+    }
+
+    /// Shortens a line that is too long. CATextLayer can do that too, but then draws the words too low to be seen.
+    static func fit(_ line: NSAttributedString, in width: CGFloat) -> NSAttributedString {
+        guard line.length > 0, line.size().width + 2 > width else { return line }
+        func cut(_ n: Int) -> NSAttributedString {
+            let whole = (line.string as NSString).rangeOfComposedCharacterSequence(at: n).location      // never half an emoji
+            let out = NSMutableAttributedString(attributedString: line.attributedSubstring(from: NSRange(location: 0, length: whole)))
+            out.append(NSAttributedString(string: "…", attributes: line.attributes(at: 0, effectiveRange: nil)))
+            return out
+        }
+        var low = 0, high = line.length - 1
+        while low < high { let mid = (low + high + 1) / 2; if cut(mid).size().width + 2 <= width { low = mid } else { high = mid - 1 } }
+        return cut(low)
     }
 
     /// The new words and whether each one changed. A long message starts just before its first change.
@@ -138,9 +152,9 @@ final class Magic: NSView {
     /// The words, dim, with a band of light running along them. Returns their width.
     private func addText(_ words: String) -> CGFloat {
         let text = CATextLayer(), font = NSFont.systemFont(ofSize: 15, weight: .medium)
-        let string = NSAttributedString(string: words, attributes: [.font: font, .foregroundColor: NSColor.white])
-        let size = string.size(), length = min(ceil(size.width) + 2, width - Magic.textStart)
-        text.string = string; text.truncationMode = .end; text.contentsScale = 2
+        let string = Magic.fit(NSAttributedString(string: words, attributes: [.font: font, .foregroundColor: NSColor.white]), in: width - Magic.textStart)
+        let size = string.size(), length = ceil(size.width) + 2
+        text.string = string; text.contentsScale = 2
         text.frame = CGRect(x: 0, y: 0, width: length, height: ceil(size.height))
         let light = CAGradientLayer(), dim = NSColor(white: 0.45, alpha: 1)
         light.frame = CGRect(x: Magic.textStart, y: (30 - ceil(size.height)) / 2, width: length, height: ceil(size.height))
