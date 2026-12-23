@@ -83,6 +83,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private let bell = Magic(.ringing, width: 26)
     private var draft = ""
     private var choosing = false
+    private var sent = SentWatcher()
     private var fixed: (before: String, after: String)?
     private var working = false                     // Claude is busy
     private var noticeWork: DispatchWorkItem?
@@ -108,7 +109,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
             r.widthAnchor.constraint(equalToConstant: width).isActive = true
             return r
         }
-        ideaKeys = (0..<3).map { i in Pill("") { [unowned self] in if ideas.indices.contains(i) { put(ideas[i]) } } }
+        ideaKeys = (0..<3).map { i in Pill("") { [unowned self] in if ideas.indices.contains(i) { let r = ideas[i]; put(r); Habits.shared.tapped(r) } } }
         wordKeys = (0..<3).map { i in Pill("") { [unowned self] in if words.indices.contains(i) { accept(words[i]) } } }
         views["ideas"] = row(ideaKeys, width: 570)
         views["words"] = row(wordKeys, width: 430)
@@ -248,6 +249,12 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
         if readOnly { draft = ""; fixed = nil; choosing = false; thinking = false; ideasFor = nil; layOut(); return }
         draft = now.draft ?? ""
+        if now.draft != nil, let text = sent.see(draft: draft, newest: now.recent.last) {
+            DispatchQueue.global(qos: .utility).async {
+                let words = Habits.words(in: text)
+                DispatchQueue.main.async { Habits.shared.used(words) }
+            }
+        }
         if draft.isEmpty { choosing = false }
         if let f = fixed, f.after != draft { fixed = nil }
         suggestWords(atEnd: now.atEnd)
@@ -333,7 +340,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         guard key != ideasFor else { return }
         ideasFor = key
         thinking = false
-        func show(_ r: [String]) { ideas = r; label(ideaKeys, r) }
+        func show(_ r: [String]) { ideas = Habits.shared.order(r); label(ideaKeys, ideas) }
         guard let last, !last.mine, !last.deleted, !last.isNote else { show(Bar.usual); return }
         if let r = Replies.instant(for: last.text) { show(r); return }
         show([])
@@ -342,7 +349,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
             let r = await Replies.fromMac(recent)
             guard let self, self.ideasFor == key else { return }
             self.thinking = false
-            self.ideas = r; self.label(self.ideaKeys, r)
+            show(r)
             self.layOut()
         }
     }

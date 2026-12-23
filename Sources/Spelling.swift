@@ -37,7 +37,8 @@ final class Spelling {
         var best: [(cost: Double, word: String)] = []
         for e in entries where abs(e.letters.count - letters.count) <= 4 && abs(e.sound.count - sound.count) <= 3 {
             let bar = best.count < limit ? most : best[best.count - 1].cost
-            let heard = Spelling.distance(sound, e.sound, stopAt: bar - e.rarity)
+            // Sounding exactly alike beats looking alike, which short words need: "fone" is phone, not fine.
+            let heard = sound == e.sound ? -0.3 : Spelling.distance(sound, e.sound, stopAt: bar - e.rarity)
             guard heard + e.rarity < bar else { continue }
             let cost = heard + e.rarity + Spelling.look * Spelling.distance(letters, e.letters, stopAt: (bar - heard - e.rarity) / Spelling.look)
             guard cost < bar else { continue }
@@ -45,6 +46,13 @@ final class Spelling {
             if best.count > limit { best.removeLast() }
         }
         return best.map(\.word)
+    }
+
+    /// Whether a word is only a slip away from a common one.
+    func isNear(_ typed: String) -> Bool {
+        guard let best = guesses(for: typed, limit: 1).first else { return false }
+        let a = Array(typed.lowercased().utf8), b = Array(best.lowercased().utf8)
+        return Spelling.sound(a) == Spelling.sound(b) || Spelling.distance(a, b, stopAt: 9) < 0.18 * Double(a.count)
     }
 
     /// Roughly how a word is said, one letter per sound: "knowledge" and "nolej" come out alike.

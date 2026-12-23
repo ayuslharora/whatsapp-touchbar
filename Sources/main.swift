@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         guard Presenter.isAvailable else { NSApp.terminate(nil); return }
+        Words.stayInEnglish()
         if let i = CommandLine.arguments.firstIndex(of: "--preview") {      // shows a layout for 2 seconds
             bar.preview(CommandLine.arguments.dropFirst(i + 1).first ?? "")
             Presenter.present(bar.touchBar); shown = true

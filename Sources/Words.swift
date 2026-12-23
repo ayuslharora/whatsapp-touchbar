@@ -4,19 +4,50 @@ import AppKit
 enum Words {
     private static let tag = NSSpellChecker.uniqueSpellDocumentTag()
 
+    /// On a Mac set to English, keeps macOS from taking a short draft for Turkish or Danish. Affects only this app.
+    static func stayInEnglish() {
+        let c = NSSpellChecker.shared
+        guard let first = c.userPreferredLanguages.first, first.hasPrefix("en") else { return }
+        c.automaticallyIdentifiesLanguages = false
+        c.setLanguage(first)
+    }
+
     /// The unfinished word at the end ("" after a space).
     static func partial(_ text: String) -> String { String(text.reversed().prefix { !$0.isWhitespace }.reversed()) }
 
     static func suggest(for text: String, done: @escaping ([String]) -> Void) {
         let partial = partial(text), recent = String(text.suffix(200))
         guard !recent.isEmpty, partial.allSatisfy({ $0.isLetter || $0 == "'" || $0 == "’" }) else { done([]); return }
+        let yours = Habits.shared.finishing(partial), isYours = Habits.shared.knows(partial)
         NSSpellChecker.shared.requestCandidates(
             forSelectedRange: NSRange(location: (recent as NSString).length, length: 0), in: recent,
             types: NSTextCheckingAllTypes, options: nil, inSpellDocumentWithTag: tag) { _, results in
-                let found = choose(results.compactMap(\.replacementString), partial: partial)
-                let sounds = misspelled(partial) ? Spelling.shared.guesses(for: partial) : []
-                DispatchQueue.main.async { done(merge(found, sounds, typed: partial)) }
+                let mac = choose(results.compactMap(\.replacementString), partial: partial)
+                let isWord = isYours || Hinglish.shared.knows(partial)
+                let sounds = !isWord && misspelled(partial) ? Spelling.shared.guesses(for: partial) : []
+                let found = arrange(partial, after: String(recent.dropLast(partial.count)), mac: mac, sounds: sounds, yours: yours, isWord: isWord)
+                DispatchQueue.main.async { done(found) }
             }
+    }
+
+    /// Puts the sources together. `isWord` means what is typed is fine as it is: Hinglish, or a word of yours.
+    static func arrange(_ partial: String, after before: String, mac: [String], sounds: [String], yours: [String], isWord: Bool,
+                        hinglish: Hinglish = .shared, english: (String) -> Bool = Spelling.shared.knows) -> [String] {
+        guard !partial.isEmpty else { return mac }
+        let typed = partial.lowercased(), inHinglish = hinglish.isWritten(in: before)
+        var out: [String]
+        if isWord, inHinglish || (typed.count > 2 && !english(typed)) {
+            // Offer only ways to go on, never a correction.
+            out = yours + hinglish.finishing(typed) + mac.filter { $0.lowercased().hasPrefix(typed) && english($0) }
+        } else if inHinglish {
+            out = yours + hinglish.finishing(typed) + merge(mac, sounds, typed: partial, knows: english)
+        } else {
+            let usual = merge(mac, sounds, typed: partial, knows: english)
+            out = usual.prefix(1) + yours + usual.dropFirst() + (typed.count > 2 ? hinglish.finishing(typed) : [])
+        }
+        if partial.first!.isUppercase { out = out.map { $0.prefix(1).uppercased() + $0.dropFirst() } }
+        var seen: Set<String> = [typed]
+        return Array(out.filter { seen.insert($0.lowercased()).inserted }.prefix(3))
     }
 
     private static func misspelled(_ word: String) -> Bool {

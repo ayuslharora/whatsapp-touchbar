@@ -49,6 +49,10 @@ sent anywhere to make them**.
 macOS suggests the next word, or finishes the one you're typing. If your spelling is far off, the app
 also looks for words that sound the same, so "nolej" offers "knowledge".
 
+**Hinglish is welcome.** "yaar" isn't "corrected" to "year", and typing "paun" offers "paunga".
+**It learns your words.** Names and words you use often come up as you type, and replies you tap
+often move to the front.
+
 **Tap Send** to send. **Hold it** to schedule the message, as in WhatsApp.
 
 ### Fix
@@ -152,6 +156,10 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 
 - The app has no network code of its own, no analytics and no account.
 - It doesn't save your messages. It reads what WhatsApp shows on screen, in memory only.
+- **It does save the words you use**, so it can suggest them: single words from messages you send, in
+  alphabetical order with a count. No sentences, chats, numbers, links or times. Only ready-made
+  replies are counted. The file is `~/Library/Application Support/WhatsAppTouchBar/habits.json`. To make it
+  forget, quit WhatsApp and delete that file.
 - It looks at the newest few messages in the open chat, not your whole history.
 - While WhatsApp is in front, a key press tells it to look again. It ignores which key it was.
 
@@ -169,6 +177,7 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 ```sh
 brew services stop whatsapp-touchbar && brew uninstall whatsapp-touchbar
 tccutil reset Accessibility dev.local.WhatsAppTouchBar
+rm -rf ~/Library/Application\ Support/WhatsAppTouchBar    # the words it learned
 ```
 
 If you built it from source, run `make uninstall` instead.

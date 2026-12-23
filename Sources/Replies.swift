@@ -91,6 +91,12 @@ enum Replies {
             && has(#"\b(you|your|you've|get|won|earned|unlocked|congratulations|congrats|avail|redeem|claim)\b"#) && has(#"₹|\brs\.?\b|\binr\b|rupee|\d"#)
     }
 
+    private static let readyMade: Set<String> = Set(usual + unsure + (ready + hinglish).flatMap(\.1) + kinds.flatMap(\.replies)
+        + ["Haan", "Nahi", "Ek min", "Thik hai", "Accha", "Sure", "Thank you", "Yes"])
+
+    /// Whether a reply comes from the lists here, so it holds nothing from the chat.
+    static func isReadyMade(_ reply: String) -> Bool { readyMade.contains(reply) }
+
     static func isHindi(_ text: String) -> Bool {
         text.unicodeScalars.contains { (0x0900...0x097F).contains($0.value) }
             || text.lowercased().split { !$0.isLetter }.contains { hindi.contains(String($0)) }

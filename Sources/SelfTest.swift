@@ -92,6 +92,38 @@ func selfTest() -> Never {
     }
     check("common first", Words.merge(["averrable"], ["available"], typed: "avelable"), ["available", "averrable"])
     check("unfinished word", Words.merge(["different", "difference"], ["deaf"], typed: "diffe"), ["different", "difference"])
+    check("short words", ["fone", "nite"].map { Spelling.shared.guesses(for: $0).first }, ["phone", "night"])
+
+    func ways(_ typed: String, after: String = "", mac: [String] = [], yours: [String] = []) -> [String] {
+        Words.arrange(typed, after: after, mac: mac, sounds: [], yours: yours, isWord: Hinglish.shared.knows(typed))
+    }
+    check("hinglish is left alone", ways("yaar", mac: ["year", "your"]), [])
+    check("hinglish is finished", ways("paun", after: "bhai mai ", mac: ["paunch"]).first, "paunga")
+    check("english stays first", ways("ka", after: "i will ", mac: ["karate"]).first, "karate")
+    check("capital kept", ways("Bat", after: "yaar ").first, "Bata")
+    check("your words", ways("ko", after: "i live in ", mac: ["koala"], yours: ["Koramangala"]), ["koala", "Koramangala"])
+
+    let habits = Habits(nil)
+    for _ in 0..<2 { habits.used(["Koramangala"]) }
+    check("not learned yet", habits.finishing("kor"), [])
+    habits.used(["Koramangala"])
+    check("learned", habits.finishing("kor"), ["Koramangala"])
+    check("what is learned", Habits.words(in: "Bro bro, my definatly code is 4821 at https://a.co/b, OK"), ["Bro", "code"])
+    for _ in 0..<2 { habits.tapped("No") }
+    check("replies stay put", habits.order(["Yes", "No", "Not sure"]), ["Yes", "No", "Not sure"])
+    habits.tapped("No")
+    check("favourite first", habits.order(["Yes", "No", "Not sure"]), ["No", "Yes", "Not sure"])
+    for _ in 0..<5 { habits.tapped("under the mat") }
+    check("chat replies not kept", habits.order(["Yes", "under the mat"]), ["Yes", "under the mat"])
+
+    let old = Message("Your message, hello, 9:30 PM, Sent to Asha, Read"), new = Message("Your message, see you at 5, 9:31 PM, Sent to Asha, Sent")
+    var watcher = SentWatcher()
+    check("still writing", watcher.see(draft: "see you at", newest: old), nil)
+    check("not in the chat yet", watcher.see(draft: "", newest: old), nil)
+    check("sent", watcher.see(draft: "", newest: new), "see you at 5")
+    check("only once", watcher.see(draft: "", newest: new), nil)
+    _ = watcher.see(draft: "never mind", newest: old)
+    check("deleted or another chat", watcher.see(draft: "", newest: new), nil)
     check("instructions", Fixer.rules.hasPrefix("You are a careful editor") && Fixer.rules.hasSuffix("Output only the edited message."), true)
     check("edit", Fixer.isEdit("i won't get time", of: "i will not getting time"), true)
     check("chatty", Fixer.isEdit("Here's a cleaner version:\n\n\"Sorry\"", of: "sorry i could not able to pick your call"), false)

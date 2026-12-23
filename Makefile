@@ -21,5 +21,5 @@ install: all
 	launchctl bootstrap gui/$$(id -u) $(AGENT)
 uninstall:
 	-launchctl bootout gui/$$(id -u)/$(LABEL)
-	rm -rf $(AGENT) ~/Applications/WhatsAppTouchBar.app
+	rm -rf $(AGENT) ~/Applications/WhatsAppTouchBar.app ~/Library/Application\ Support/WhatsAppTouchBar
 	-tccutil reset Accessibility dev.local.WhatsAppTouchBar
