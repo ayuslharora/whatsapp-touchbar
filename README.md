@@ -71,7 +71,8 @@ Nothing is sent until you tap Send, and **Undo** brings your draft back. Fix use
 through [Claude Code](https://claude.com/claude-code). It's the only feature that needs it.
 
 For a much faster Fix, put a free [Groq](https://console.groq.com/keys) key in `~/.config/groq/key`. Fix then
-asks gpt-oss-120b on Groq first, and Claude only if that fails.
+asks gpt-oss-120b on Groq first, and Claude only if that fails. The file can hold several keys, one per line: if one is
+over its limit or stops working, the next is tried.
 
 ### Calls
 

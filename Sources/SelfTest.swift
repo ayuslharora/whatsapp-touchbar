@@ -138,5 +138,8 @@ func selfTest() -> Never {
     check("short line untouched", Magic.fit(NSAttributedString(string: "hello", attributes: font), in: 600).string, "hello")
     for (text, kind) in [("Good. Although it is for a few people", "remark"), ("Good idea", "remark"), ("i got the job!!", "good news"), ("it's a girl!", "good news"),
                          ("They sent the file", "information or update")] { check("news? \(text)", Replies.settle("good news", text), kind) }
+    check("several keys", Groq.keys(in: "# mine\n one \n\ntwo\none\n"), ["one", "two"])
+    check("key used up", Groq.rest(status: 429, retryAfter: "7"), 7)
+    check("server trouble", Groq.rest(status: 500, retryAfter: nil), nil)
     print(bad == 0 ? "all passed" : "\(bad) failed"); exit(bad == 0 ? 0 : 1)
 }
