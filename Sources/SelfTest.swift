@@ -127,5 +127,7 @@ func selfTest() -> Never {
     check("instructions", Fixer.rules.hasPrefix("You are a careful editor") && Fixer.rules.hasSuffix("Output only the edited message."), true)
     check("edit", Fixer.isEdit("i won't get time", of: "i will not getting time"), true)
     check("chatty", Fixer.isEdit("Here's a cleaner version:\n\n\"Sorry\"", of: "sorry i could not able to pick your call"), false)
+    check("talks about the draft", Fixer.isEdit("The draft is a question, so I'll edit it", of: "what is it about then"), false)
+    check("no new semicolons", Fixer.tidy("ok; it’s fine", from: "ok its fine"), "ok, it's fine")
     print(bad == 0 ? "all passed" : "\(bad) failed"); exit(bad == 0 ? 0 : 1)
 }

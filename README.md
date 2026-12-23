@@ -70,6 +70,9 @@ can we meet tomorrow // say sorry for the late reply
 Nothing is sent until you tap Send, and **Undo** brings your draft back. Fix uses Claude Haiku
 through [Claude Code](https://claude.com/claude-code). It's the only feature that needs it.
 
+For a much faster Fix, put a free [Groq](https://console.groq.com/keys) key in `~/.config/groq/key`. Fix then
+asks gpt-oss-120b on Groq first, and Claude only if that fails.
+
 ### Calls
 
 ![An incoming call with Decline and Accept, then the call controls: Mute, Camera, Share and End](docs/calls.png)
@@ -103,7 +106,7 @@ Two features need a little more:
 | For | You need | Without it |
 |---|---|---|
 | Replies that fit any message, and better summaries | Apple silicon with **Apple Intelligence** on | Replies from the built-in list, and the announcement's own words |
-| Fix | **Claude Code**, signed in. It counts towards your Claude usage | Everything else works |
+| Fix | **Claude Code**, signed in, which counts towards your Claude usage. Or a free **Groq** key | Everything else works |
 
 ## Install
 
@@ -151,10 +154,10 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 | What | Where it goes |
 |---|---|
 | Suggested replies, words, summaries | Stay on your Mac |
-| **Fix** | **Your draft and your note go to Anthropic**, through your own Claude Code, only when you use Fix. The rest of the chat is never included |
+| **Fix** | **Your draft and your note go to Anthropic**, through your own Claude Code, only when you use Fix. **If you added a Groq key, they go to Groq**, and to Anthropic only if Groq fails. The rest of the chat is never included |
 | Read aloud | The Mac's own `say`. If you have a command at `~/.local/bin/speak`, it gets the text instead |
 
-- The app has no network code of its own, no analytics and no account.
+- The app itself goes online only for Fix with a Groq key. It has no analytics and no account.
 - It doesn't save your messages. It reads what WhatsApp shows on screen, in memory only.
 - **It does save the words you use**, so it can suggest them: single words from messages you send, in
   alphabetical order with a count. No sentences, chats, numbers, links or times. Only ready-made
