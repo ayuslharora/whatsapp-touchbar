@@ -129,5 +129,8 @@ func selfTest() -> Never {
     check("chatty", Fixer.isEdit("Here's a cleaner version:\n\n\"Sorry\"", of: "sorry i could not able to pick your call"), false)
     check("talks about the draft", Fixer.isEdit("The draft is a question, so I'll edit it", of: "what is it about then"), false)
     check("no new semicolons", Fixer.tidy("ok; it’s fine", from: "ok its fine"), "ok, it's fine")
+    check("changed words", Magic.view("what do you say", was: "what you say").filter(\.changed).map(\.word), ["do"])
+    check("nothing changed", Magic.view("all good", was: "all good").contains(where: \.changed), false)
+    check("long message starts near the change", Magic.view(String(repeating: "word ", count: 30) + "went", was: String(repeating: "word ", count: 30) + "goed").map(\.word), ["…", "word", "word", "word", "went"])
     print(bad == 0 ? "all passed" : "\(bad) failed"); exit(bad == 0 ? 0 : 1)
 }

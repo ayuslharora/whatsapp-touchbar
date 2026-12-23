@@ -447,8 +447,12 @@ final class Bar: NSObject, NSTouchBarDelegate {
                     else if !WhatsApp.replaceDraft(with: after!) { problem = "Couldn't change the draft" }
                     DispatchQueue.main.async {
                         guard let self else { return }
-                        self.working = false; self.magic.stop()
-                        if let problem { self.say(problem, for: 3) } else { self.fixed = (before, after!); self.draft = after!; self.layOut() }
+                        func done() { self.working = false; self.magic.stop() }
+                        if let problem { done(); self.say(problem, for: 3); return }
+                        self.fixed = (before, after!); self.draft = after!
+                        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { done(); self.layOut(); return }
+                        self.magic.finish(after!, was: text)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + Magic.ending) { done(); self.layOut() }
                     }
                 }
             }
@@ -471,6 +475,13 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "muting": readOnly = true; panel = .muting
         case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"
         case "fixing": draft = "x"; working = true; magic.start("bro i was thinking we should do the goa trip in january only")
+        case "finish":
+            draft = "x"; working = true
+            magic.start("bro i was thinking that we should go to goa in january only, what you say")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in
+                magic.finish("bro i was thinking we should go to goa in january only, what do you say", was: "bro i was thinking that we should go to goa in january only, what you say")
+                DispatchQueue.main.asyncAfter(deadline: .now() + Magic.ending) { [self] in working = false; magic.stop(); fixed = ("", "x"); layOut() }
+            }
         case "fixed": draft = "x"; fixed = ("", "x")
         case "call": call = .init(cameraOff: true)
         case "muted": update(Look(call: .init(muted: true, cameraOff: true)))

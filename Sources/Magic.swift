@@ -1,6 +1,7 @@
 import AppKit
 
 /// Shown while the app is busy. Fixing a draft: a wand taps, light sweeps across your own words, and sparks follow it.
+/// Then the corrected words sweep in, with what changed in green.
 /// Thinking of replies: three dots rise in turn beside a calmer sweep.
 /// Core Animation does the moving, so the app itself stays idle.
 final class Magic: NSView {
@@ -8,7 +9,11 @@ final class Magic: NSView {
     private let style: Style, width: CGFloat
     private static let green = NSColor(red: 0.20, green: 0.83, blue: 0.50, alpha: 1)
     private static let mint = NSColor(red: 0.72, green: 1.0, blue: 0.86, alpha: 1)
-    private static let sweep: CFTimeInterval = 1.5, textStart: CGFloat = 38
+    private static let textStart: CGFloat = 38
+    /// How long the last step takes, from the first word to handing over the buttons.
+    static let ending: TimeInterval = 0.95
+    /// A fix often takes only half a second, so its light has to be quick.
+    private var sweep: CFTimeInterval { style == .fixing ? 0.8 : 1.5 }
 
     init(_ style: Style, width: CGFloat) {
         self.style = style; self.width = width
@@ -31,9 +36,63 @@ final class Magic: NSView {
         CATransaction.commit()
     }
 
+    /// The fixed text appears from left to right behind a bright edge.
+    func finish(_ new: String, was old: String) {
+        guard style == .fixing else { return }
+        stop()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        addTick()
+        let string = NSMutableAttributedString(), font = NSFont.systemFont(ofSize: 15, weight: .medium)
+        for (i, w) in Magic.view(new, was: old).enumerated() {
+            string.append(NSAttributedString(string: (i == 0 ? "" : " ") + w.word, attributes: [.font: font, .foregroundColor: w.changed ? Magic.green : NSColor.white]))
+        }
+        let size = string.size(), length = min(ceil(size.width) + 2, width - Magic.textStart), height = ceil(size.height)
+        let text = CATextLayer()
+        text.string = string; text.truncationMode = .end; text.contentsScale = 2
+        text.frame = CGRect(x: Magic.textStart, y: (30 - height) / 2, width: length, height: height)
+        let cover = CALayer()
+        cover.backgroundColor = .white; cover.anchorPoint = .zero; cover.bounds = CGRect(x: 0, y: 0, width: length, height: height)
+        text.mask = cover
+        let edge = CAGradientLayer()
+        edge.startPoint = CGPoint(x: 0, y: 0.5); edge.endPoint = CGPoint(x: 1, y: 0.5)
+        edge.colors = [Magic.green.withAlphaComponent(0), Magic.green.withAlphaComponent(0.55)].map(\.cgColor)
+        edge.bounds = CGRect(x: 0, y: 0, width: 60, height: 22); edge.cornerRadius = 4; edge.opacity = 0
+        layer?.addSublayer(edge)
+        layer?.addSublayer(text)         // above the light, so no letter is hidden
+        let time = 0.4, ease = CAMediaTimingFunction(name: .easeOut)
+        let open = CABasicAnimation(keyPath: "bounds.size.width"); open.fromValue = 0; open.toValue = length
+        let run = CABasicAnimation(keyPath: "position"); run.fromValue = CGPoint(x: Magic.textStart - 30, y: 15); run.toValue = CGPoint(x: Magic.textStart + length - 30, y: 15)
+        let glow = CAKeyframeAnimation(keyPath: "opacity"); glow.values = [0.9, 0.9, 0]; glow.keyTimes = [0, 0.75, 1]
+        for a in [open, run, glow] as [CAAnimation] { a.duration = time; a.timingFunction = ease }
+        cover.add(open, forKey: nil); edge.add(run, forKey: nil); edge.add(glow, forKey: nil)
+        CATransaction.commit()
+    }
+
+    /// The new words and whether each one changed. A long message starts just before its first change.
+    static func view(_ new: String, was old: String) -> [(word: String, changed: Bool)] {
+        let after = new.split(whereSeparator: \.isWhitespace).map(String.init), before = old.split(whereSeparator: \.isWhitespace).map(String.init)
+        var changed = Set<Int>()
+        for case .insert(let i, _, _) in after.difference(from: before) { changed.insert(i) }
+        let all = after.enumerated().map { (word: $1, changed: changed.contains($0)) }
+        guard new.count > 80, let first = changed.min(), first > 5 else { return all }
+        return [("…", false)] + all.dropFirst(first - 3)
+    }
+
+    private func addTick() {
+        let look = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold).applying(.init(paletteColors: [.black, Magic.green]))
+        guard let image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(look) else { return }
+        let tick = CALayer()
+        tick.contents = image.layerContents(forContentsScale: 2); tick.contentsScale = 2
+        tick.bounds = CGRect(origin: .zero, size: image.size); tick.position = CGPoint(x: 14, y: 15)
+        let pop = CAKeyframeAnimation(keyPath: "transform.scale")
+        pop.values = [0.3, 1.18, 1]; pop.keyTimes = [0, 0.6, 1]; pop.duration = 0.28
+        tick.add(pop, forKey: nil)
+        layer?.addSublayer(tick)
+    }
+
     func stop() { layer?.sublayers?.forEach { $0.removeFromSuperlayer() } }
 
-    private static func forever(_ a: CAAnimation) -> CAAnimation {
+    private func forever(_ a: CAAnimation) -> CAAnimation {
         a.duration = sweep; a.repeatCount = .infinity; a.isRemovedOnCompletion = false
         return a
     }
@@ -47,7 +106,7 @@ final class Magic: NSView {
         phone.bounds = CGRect(origin: .zero, size: image.size); phone.position = CGPoint(x: 11, y: 15)
         let shake = CAKeyframeAnimation(keyPath: "transform.rotation.z")
         shake.values = [0, 0.22, -0.22, 0.22, -0.22, 0.1, 0, 0]; shake.keyTimes = [0, 0.06, 0.13, 0.20, 0.27, 0.34, 0.40, 1]
-        phone.add(Magic.forever(shake), forKey: nil)
+        phone.add(forever(shake), forKey: nil)
         layer?.addSublayer(phone)
     }
 
@@ -59,7 +118,7 @@ final class Magic: NSView {
         wand.bounds = CGRect(origin: .zero, size: image.size); wand.position = CGPoint(x: 14, y: 15)
         let tap = CAKeyframeAnimation(keyPath: "transform.rotation.z")
         tap.values = [0, 0.30, -0.22, 0.08, 0, 0]; tap.keyTimes = [0, 0.10, 0.22, 0.32, 0.42, 1]
-        wand.add(Magic.forever(tap), forKey: nil)
+        wand.add(forever(tap), forKey: nil)
         layer?.addSublayer(wand)
     }
 
@@ -71,7 +130,7 @@ final class Magic: NSView {
             let start = 0.05 + Double(i) * 0.13, times = [0, start, start + 0.15, start + 0.32, 1].map { NSNumber(value: $0) }
             let rise = CAKeyframeAnimation(keyPath: "position.y"); rise.values = [13, 13, 19, 13, 13]; rise.keyTimes = times
             let glow = CAKeyframeAnimation(keyPath: "opacity"); glow.values = [0.4, 0.4, 1, 0.4, 0.4]; glow.keyTimes = times
-            for a in [rise, glow] { a.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 4); dot.add(Magic.forever(a), forKey: nil) }
+            for a in [rise, glow] { a.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 4); dot.add(forever(a), forKey: nil) }
             layer?.addSublayer(dot)
         }
     }
@@ -91,7 +150,7 @@ final class Magic: NSView {
         light.mask = text
         let run = CABasicAnimation(keyPath: "locations")
         run.fromValue = [-0.4, -0.3, -0.2, -0.1, 0]; run.toValue = [1, 1.1, 1.2, 1.3, 1.4]
-        light.add(Magic.forever(run), forKey: nil)
+        light.add(forever(run), forKey: nil)
         layer?.addSublayer(light)
         return length
     }
@@ -115,7 +174,7 @@ final class Magic: NSView {
             let times = [0, max(0.01, peak - 0.10), peak, min(0.99, peak + 0.16), 1].map { NSNumber(value: $0) }
             let glow = CAKeyframeAnimation(keyPath: "opacity"); glow.values = [0, 0, 1, 0, 0]; glow.keyTimes = times
             let grow = CAKeyframeAnimation(keyPath: "transform.scale"); grow.values = [0.2, 0.2, 1.2, 0.3, 0.2]; grow.keyTimes = times
-            spark.add(Magic.forever(glow), forKey: nil); spark.add(Magic.forever(grow), forKey: nil)
+            spark.add(forever(glow), forKey: nil); spark.add(forever(grow), forKey: nil)
             layer?.addSublayer(spark)
         }
     }
