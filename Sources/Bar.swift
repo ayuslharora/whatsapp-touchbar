@@ -201,13 +201,29 @@ final class Bar: NSObject, NSTouchBarDelegate {
             : readOnly ? [.none: .readOnly, .muting: .muting, .summing: .summing, .summary: .summary][panel]!
             : draft.isEmpty ? (thinking ? .thinking : .empty) : choosing ? .styles : fixed != nil ? .fixed : .writing)
         guard now != mode else { return }
+        let arriving = mode == .thinking && now == .empty
         let before = Set(Bar.layouts[mode]!)
         mode = now
         if now == .ringing { bell.start("") } else { bell.stop() }
         if now == .summing { summing.start("Finding the main point") } else { summing.stop() }
         if now == .thinking { pondering.start("Thinking of a reply") } else { pondering.stop() }
         touchBar.defaultItemIdentifiers = Bar.ids(Bar.layouts[now]!)
-        fadeIn(Bar.layouts[now]!.filter { !before.contains($0) }.compactMap { views[$0] })
+        if arriving { slideIn(ideaKeys) } else { fadeIn(Bar.layouts[now]!.filter { !before.contains($0) }.compactMap { views[$0] }) }
+    }
+
+    /// Reply ideas arrive one after another. They can be tapped from the start.
+    private func slideIn(_ keys: [NSView]) {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        for (i, k) in keys.enumerated() {
+            k.wantsLayer = true
+            let slide = CABasicAnimation(keyPath: "transform.translation.x"); slide.fromValue = 36; slide.toValue = 0
+            let glow = CABasicAnimation(keyPath: "opacity"); glow.fromValue = 0; glow.toValue = 1
+            for a in [slide, glow] {
+                a.duration = 0.32; a.beginTime = CACurrentMediaTime() + Double(i) * 0.08; a.fillMode = .backwards
+                a.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1)
+                k.layer?.add(a, forKey: a.keyPath)
+            }
+        }
     }
 
     /// Eases new things in, so a change of layout doesn't flicker. They can be tapped from the start.
@@ -471,6 +487,11 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "writing": draft = "x"; label(wordKeys, ["tomorrow", "today", "tonight"])
         case "styles": draft = "x"; choosing = true
         case "thinking": thinking = true
+        case "replies":
+            thinking = true; label(ideaKeys, [])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
+                thinking = false; ideas = Replies.instant(for: "happy birthday")!; label(ideaKeys, ideas); layOut()
+            }
         case "readonly": readOnly = true
         case "muting": readOnly = true; panel = .muting
         case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"

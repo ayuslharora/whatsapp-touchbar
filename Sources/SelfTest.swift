@@ -136,5 +136,7 @@ func selfTest() -> Never {
     let long = Magic.fit(NSAttributedString(string: String(repeating: "yes 😊 ", count: 60), attributes: font), in: 600)
     check("long line fits", long.size().width <= 600 && long.size().width > 560 && long.string.hasSuffix("…"), true)
     check("short line untouched", Magic.fit(NSAttributedString(string: "hello", attributes: font), in: 600).string, "hello")
+    for (text, kind) in [("Good. Although it is for a few people", "remark"), ("Good idea", "remark"), ("i got the job!!", "good news"), ("it's a girl!", "good news"),
+                         ("They sent the file", "information or update")] { check("news? \(text)", Replies.settle("good news", text), kind) }
     print(bad == 0 ? "all passed" : "\(bad) failed"); exit(bad == 0 ? 0 : 1)
 }

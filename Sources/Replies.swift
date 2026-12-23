@@ -91,8 +91,12 @@ enum Replies {
             && has(#"\b(you|your|you've|get|won|earned|unlocked|congratulations|congrats|avail|redeem|claim)\b"#) && has(#"₹|\brs\.?\b|\binr\b|rupee|\d"#)
     }
 
-    private static let readyMade: Set<String> = Set(usual + unsure + (ready + hinglish).flatMap(\.1) + kinds.flatMap(\.replies)
-        + ["Haan", "Nahi", "Ek min", "Thik hai", "Accha", "Sure", "Thank you", "Yes"])
+    private static let readyMade: Set<String> = {
+        var all = Set(usual + unsure + remark.replies + ["Haan", "Nahi", "Ek min", "Thik hai", "Accha", "Sure", "Thank you", "Yes"])
+        for r in ready + hinglish { all.formUnion(r.1) }
+        for k in kinds { all.formUnion(k.replies) }
+        return all
+    }()
 
     /// Whether a reply comes from the lists here, so it holds nothing from the chat.
     static func isReadyMade(_ reply: String) -> Bool { readyMade.contains(reply) }
@@ -135,6 +139,8 @@ enum Replies {
         ("information or update", ["Okay", "Got it", "I see"]),
         ("small talk", ["Haha", "True", "I see"]),
     ]
+    /// "Good, but only for some people": an opinion about a thing. Spotted by its words, as the model takes "good" for good news.
+    static let remark = (name: "remark", replies: ["True", "Yeah", "I see"])
     /// When it isn't clear what the message is.
     static let unsure = ["Okay", "I see"]
 
@@ -145,7 +151,7 @@ enum Replies {
         let main = gist(of: last)
         var sorted = byGrammar(main)
         if sorted == nil { sorted = await sort(main).map { settle($0, main) } }
-        guard let sorted, let known = kinds.first(where: { $0.name == sorted }) else { return unsure }
+        guard let sorted, let known = (kinds + [remark]).first(where: { $0.name == sorted }) else { return unsure }
         let formal = isFormal(last)
         switch sorted {
         case "question about a time, place or fact":
@@ -173,13 +179,28 @@ enum Replies {
 
     /// Corrects the model where the words rule its answer out.
     static func settle(_ kind: String, _ text: String) -> String {
+        let chat = isRemark(text) ? remark.name : "small talk"
         switch kind {
         case "yes or no question" where has(text, #"^\W*(what|when|where|which|who|why|how)\b"#): return "question about a time, place or fact"
         case "question about a time, place or fact", "yes or no question", "choice between options":
-            return has(text, #"\?|\b(what|when|where|which|who|whose|why|how)\b"#) ? (kind == "choice between options" ? "yes or no question" : kind) : "small talk"
-        case "compliment": return has(text, #"\b(you|your|you're|u|ur)\b"#) ? kind : "small talk"
+            return has(text, #"\?|\b(what|when|where|which|who|whose|why|how)\b"#) ? (kind == "choice between options" ? "yes or no question" : kind) : chat
+        case "compliment": return has(text, #"\b(you|your|you're|u|ur)\b"#) ? kind : chat
+        case "good news" where !isNews(text): return isRemark(text) ? remark.name : "information or update"
+        case "small talk": return chat
+        case "information or update": return isRemark(text) ? remark.name : kind
         default: return kind
         }
+    }
+
+    /// Something good that happened to someone. Without this, "Good idea" would get "Congrats!".
+    static func isNews(_ text: String) -> Bool {
+        has(text, #"\b(got|won|win|passed|cleared|cracked|topped|selected|placed|hired|promot\w+|engaged|married|marrying|pregnant|baby|graduat\w+|admitted|accepted|approved|bought|finally|born|scored|(new|first) (job|car|bike|house|home|flat|phone|laptop)|offer letter|(good|great|big) news|(completed|finished|submitted) (my|our|his|her|the) (degree|course|project|thesis|training|graduation)|it'?s a (boy|girl))\b"#)
+    }
+
+    /// Says what someone thinks of a thing, rather than what happened.
+    static func isRemark(_ text: String) -> Bool {
+        !text.contains("?") && (has(text, #"^\W*((it|that|this)('?s| is| was| looks| sounds| seems) |looks |sounds |seems )?(so |very |really |pretty |quite |too |not )?(good|great|nice|cool|awesome|amazing|bad|fine|okay|ok|interesting|useful|helpful|perfect|expensive|costly|cheap|decent|boring)\b"#)
+            || (has(text, #"\b(but|although|though|however)\b"#) && has(text, #"\b(good|great|nice|cool|awesome|amazing|bad|fine|well|useful|expensive|costly|cheap|limited|only|works?)\b"#)))
     }
 
     @available(macOS 26, *)
