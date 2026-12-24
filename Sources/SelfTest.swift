@@ -50,6 +50,19 @@ func selfTest() -> Never {
     for text in ["i have an exam tomorrow", "she didn't reply to me", "traffic is insane today"] { check("misread: \(text)", Replies.isMisread("yes or no question", text), true) }
     for (kind, text) in [("yes or no question", "you coming?"), ("question about a time, place or fact", "tell me when you are free"), ("information or update", "i am outside")] { check("read right: \(text)", Replies.isMisread(kind, text), false) }
     for (text, reply) in [("hmm", "Hmm"), ("Oh", "Hmm"), ("yes", "Okay"), ("No", "Okay"), ("not yet", "Okay"), ("i don't know", "Okay")] { check("one word: \(text)", Replies.instant(for: text)?.first, reply) }
+    for text in ["let's go for lunch tomorrow", "come over tonight", "join us for cricket at 6", "party at my place on saturday", "you should come with us", "wanna grab coffee", "lunch?", "how about watching a movie",
+                 "want to play later", "meet me at the gate", "we should go to goa"] { check("invite: \(text)", Replies.isInvite(text), true) }
+    for text in ["7 pm", "Tonight", "let's see", "he is coming with us", "i will be there by 8", "she wants to go home", "the movie starts at 7", "we are meeting at the cafe", "come on", "I want to go back", "they will announce it",
+                 "i don't think i can come tonight"] { check("no invite: \(text)", Replies.isInvite(text), false) }
+    check("not a plan", Replies.settle("invitation or plan", "they will announce it"), "information or update")
+    check("no praise", Replies.settle("compliment", "you forgot to lock the door"), "information or update")
+    check("praise", Replies.settle("compliment", "your talk was amazing"), "compliment")
+    check("about someone else", Replies.settle("angry or upset with me", "that guy is so rude"), "information or update")
+    for (text, first) in [("Canceled", "Oh okay"), ("Reached?", "Yes"), ("??", "What happened?"), ("when will you reach", "Almost there"), ("Ya", "Okay")] { check(text, Replies.instant(for: text)?.first, first) }
+    for (text, kind) in [("Tonight", "information or update"), ("biscuits?", "yes or no question")] { check("no model: \(text)", Replies.byGrammar(text), kind) }
+    for text in ["got placed", "feeling sick", "lost it"] { check("ask the model: \(text)", Replies.byGrammar(text), nil) }
+    check("starts like an opinion", Replies.isRemark("Good we can start now"), false)
+    check("plain, but not all the same", Set(["he left", "i am outside", "you said so", "no food left"].map { Replies.plain(for: $0) }).count, 4)
     check("small talk is plain", Replies.kinds.first { $0.name == "small talk" }?.replies.first, "Okay")
     check("likes a thing", Replies.settle("compliment", "i love this song"), "remark")
     check("not a question", Replies.settle("question about a time, place or fact", "traffic is insane today"), "small talk")

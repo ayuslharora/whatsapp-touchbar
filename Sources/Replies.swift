@@ -7,9 +7,12 @@ enum Replies {
     static let usual = ["Yes", "No", "I see"]
 
     private static let ready: [(String, [String])] = [
+        (#"^\s*\?+\s*$"#, ["What happened?", "Sorry, was busy", "Tell me"]),
+        (#"^\W*(reached|home|got home)( (yet|home|safely))?\W*\?"#, ["Yes", "Almost there", "Not yet"]),
+        (#"\bwhere (have|had|did) (you|u) reach|\b(when|what time) (will|are|r|do) (you|u) (reach|com|leav|get)"#, ["Almost there", "Soon", "Will tell you", "On my way", "In a bit"]),
         // One-word messages say too little for the model to sort.
         (#"^\W*(h+m+|oh+|umm*)\W*$"#, ["Hmm", "What happened?", "Okay", "Yeah"]),
-        (#"^\W*(yes|no|nope|nah|not yet|not really|maybe|idk|(i )?don'?t know|no idea|not sure)\W*$"#, ["Okay", "Alright", "I see", "No problem", "Got it"]),
+        (#"^\W*(yes+|ya+|yea|haa+|no+|nope|nah|not yet|not really|maybe|idk|(i )?don'?t know|no idea|not sure)\W*$"#, ["Okay", "Alright", "I see", "No problem", "Got it"]),
         (#"\b(happy|hapy|hbd)\b.*\b(b'?day|bday|birthday)\b|\bhbd\b|janam ?din|जन्मदिन"#, ["Thank you! 😊", "Thanks ❤️", "Means a lot!", "Thanks a lot!", "Aww thank you", "Thank you so much"]),
         (#"happy (new year|diwali|holi|eid|christmas|navratri|raksha)|merry christmas|eid mubarak|शुभ"#, ["Same to you! 🎉", "Thank you! 😊", "You too ❤️", "Wish you the same", "Same to you", "Thanks!"]),
         (#"\bcongrat|\bcongo\b|badhai|mubarak|बधाई"#, ["Thank you! 😊", "Thanks 🙌", "Means a lot!", "Thanks a lot!", "Thank you so much"]),
@@ -26,6 +29,7 @@ enum Replies {
         (#"\b(did|have|had) (you|u) (eat|eaten)\b|^\W*((did|have) (you|u) )?(had|have|eaten) (your |ur )?(lunch|dinner|breakfast|food)\b\W*(yet)?\W*$"#, ["Yes", "Not yet", "You?", "Just did", "Eating now"]),
         (#"\b(are |r )?(you|u) (free|awake|up|there)\b[^.!]{0,25}\?|^\W*(free|awake)\W*\?"#, ["Yes", "A bit busy", "What's up?", "Yeah", "Not now", "In a bit"]),
         (#"\b(can|could|shall|should) (i|we) (call|talk)\b|^\W*(please |pls )?call me( (now|back|asap|once|please|pls))?\W*$"#, ["Sure", "In a bit", "Everything okay?", "Okay", "Calling", "Can't right now"]),
+        (#"^(?!.*\?).*\b(cancel+ed|postponed|called off)\b"#, ["Oh okay", "Why?", "What now?", "Nice", "Okay", "Oh no"]),
         (#"\b(running|be|getting) (a (bit|little) )?late\b(?!.*\?)|\bstuck in (the )?traffic\b"#, ["No worries", "Okay", "How long?", "No problem", "Take your time"]),
         (#"^\W*((ok|okay|hey|bro) )?(wait|hold on|one (sec|min)|1 (sec|min)|give me (a|one|1|2|5) \w+|gimme a \w+|brb)\b(?!.*\?)"#, ["Okay", "No rush", "Take your time", "Sure", "Waiting"]),
         (#"^\W*(i'?m |i am |i |just )*(home|reached( home| safely)?|got home)\W*$"#, ["Great", "Okay", "Rest well", "Good", "👍"]),
@@ -44,9 +48,9 @@ enum Replies {
         (#"^\W*(i'?m |i am )?(so |really |very )?sorry\b|\bmy bad\b"#, ["It's okay", "No worries", "It's fine", "No problem", "Don't worry"]),
         (#"\b(love|miss) (you|u)\b"#, ["Love you too ❤️", "Miss you too", "❤️"]),
         (#"\b(all the best|best of luck|good luck|get well|take care)\b"#, ["Thank you!", "Thanks 😊"]),
-        (#"\byou('?re| are)? (so |such a |a |very )*(lazy|idiot|dumb|stupid|mad|crazy|useless|annoying|slow|late)\b|never compliment"#, ["Haha", "Okay okay", "So mean", "Lol", "Whatever", "Very funny"]),
+        (#"\byou('?re| are)? (so |such a |a |very )*(kid|child|baby|drama queen|lazy|idiot|dumb|stupid|mad|crazy|useless|annoying|slow|late)\b|never compliment"#, ["Haha", "Okay okay", "So mean", "Lol", "Whatever", "Very funny"]),
         (#"^\W*(so |and |hey |bro )?how (was|were|did|is|'?s)\b"#, ["Good", "Not bad", "Not great", "Great", "Okay okay", "It was fun"]),
-        (#"\bi'?m (so |very |really )?(hungry|tired|sleepy|bored|cold|starving)\b"#, ["Same", "Haha", "Me too", "Oh no", "Same here"]),
+        (#"\b(i'?m|i am|me|feeling|getting) (so |very |really )?(hungry|tired|sleepy|bored|cold|starving)\b"#, ["Same", "Haha", "Me too", "Oh no", "Same here"]),
     ]
     private static let hindi: Set<String> = Set("""
         hai hain nahi nhi kya kal aaj bhai yaar mein kar karo karna raha rahe rahi aur toh bhi tum mujhe tujhe kab kyu kyun acha accha haan abhi chal \
@@ -86,7 +90,7 @@ enum Replies {
     ]
 
     private static let asked = ["Haan", "Nahi", "Ek min", "Pata nahi", "Shayad", "Kyu?"]
-    private static let told = ["Thik hai", "Accha", "Haan", "Sahi hai", "Okay", "Hmm"]
+    private static let told = ["Thik hai", "Accha", "Haan", "Sahi hai", "Okay", "Hmm", "Theek hai ji"]
     private static let sadHindi = ["Sorry yaar", "Main hu na", "Kya hua?", "Sab thik hoga", "Call karu?"]
     private static let sadEnglish = ["I'm so sorry", "I'm here", "Want to talk?", "Can I call?", "Stay strong"]
 
@@ -156,9 +160,10 @@ enum Replies {
     }
 
     private static let readyMade: Set<String> = {
-        var all = Set(usual + unsure + remark.replies + asked + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
+        var all = Set(usual + unsure + aboutYou + plain + remark.replies + asked + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
         for r in ready + hinglish { all.formUnion(r.1) }
         for k in kinds { all.formUnion(k.replies) }
+        for r in shapes { all.formUnion(r.1) }
         return all
     }()
 
@@ -188,10 +193,23 @@ enum Replies {
             .joined(separator: "\n")
     }
 
+    /// Fits nearly any statement, so a message that is hard to place does no harm. The later ones come up once you use them.
+    static let plain = ["Okay", "I see", "Why?", "Nice", "No", "Yes", "Idk", "What?", "Good", "Got it", "Cool", "Alright", "Noted", "Haha", "Yeah", "Same", "True", "Right"]
+
+    /// Plain replies that fit the shape of a statement, so that they aren't the same three every time.
+    private static let shapes: [(String, [String])] = [
+        (#"\b(not|no|never|nothing|nobody|none|can'?t|cant|don'?t|dont|didn'?t|didnt|won'?t|wont|isn'?t|isnt|wasn'?t|haven'?t|havent|hasn'?t|doesn'?t|doesnt|without)\b"#, ["Okay", "Oh", "Why?", "Same", "No problem", "Idk"]),
+        (#"^\W*((so|and|but|then|ok|okay|now) )?(you|u|your|ur)\b"#, ["Okay", "No", "What?", "Yes", "Haha", "Why?"]),
+        (#"\b(today|tonight|tomorrow|tmrw|morning|evening|soon|later|\d+ ?(am|pm|min\w*|hours?|hrs?|days?|th|st|nd|rd)|\d+:\d+|(at|by) \d+|(mon|tues|wednes|thurs|fri|satur|sun)day)\b"#, ["Okay", "Cool", "Got it", "Noted", "Nice", "Why?"]),
+        (#"^\W*((so|and|but|then|ok|okay|now) )?(he|she|they|someone|everyone|this guy|that guy)\b"#, ["I see", "Okay", "Really?", "Why?", "Nice", "Haha"]),
+        (#"\b(i|i'?m|i'?ll|i'?ve|we|we'?re|my|me)\b"#, ["Okay", "Nice", "Why?", "Good", "Same", "Haha"]),
+    ]
+    static func plain(for text: String) -> [String] { shapes.first { has(text, $0.0) }?.1 ?? plain }
+
     /// The kinds the Mac's model sorts a message into, and the replies written for each.
     static let kinds: [(name: String, replies: [String])] = [
-        ("yes or no question", ["Yes", "No", "Not sure", "Yeah", "Nope", "Not yet", "Maybe"]),
-        ("question about a time, place or fact", ["Let me check", "Not sure", "No idea", "Will tell you"]),
+        ("yes or no question", ["Yes", "No", "Not sure", "Yeah", "Nope", "Not yet", "Maybe", "Idk", "Why?"]),
+        ("question about a time, place or fact", ["No idea", "Let me check", "Will tell you", "Idk", "Not sure", "Why?"]),
         ("choice between options", ["You pick", "Either is fine", "Anything works", "Up to you"]),
         ("asks for a favour", ["Sure", "Can't, sorry", "When?", "Okay", "Will do", "In a bit"]),
         ("invitation or plan", ["I'm in", "Can't, sorry", "What time?", "Let's do it", "Maybe", "Sounds good"]),
@@ -200,35 +218,39 @@ enum Replies {
         ("angry or upset with me", ["Sorry", "My bad", "What happened?", "Didn't mean to", "Won't happen again"]),
         ("teasing or joking", ["Haha", "Okay okay", "So mean", "Lol", "Whatever", "Very funny"]),
         ("compliment", ["Thank you!", "Thanks 😊", "You too", "Haha thanks", "Aww"]),
-        ("information or update", ["Okay", "Got it", "I see", "Cool", "Alright", "Noted"]),
-        ("small talk", ["Okay", "I see", "Haha", "Yeah", "Same", "True", "Right"]),
+        ("information or update", plain),
+        ("small talk", plain),
     ]
     /// "Good, but only for some people": an opinion about a thing. Spotted by its words, as the model takes "good" for good news.
     static let remark = (name: "remark", replies: ["True", "Yeah", "I see", "Right", "I agree", "Fair"])
+    /// For a question about you, where "No idea" would sound odd.
+    static let aboutYou = ["Nothing much", "Will tell you", "Why?", "Not sure", "Idk", "Nothing"]
     /// When it isn't clear what the message is.
     static let unsure = ["Okay", "I see"]
 
     /// Runs on this Mac only. The model names the kind of message, and the replies above answer it. It writes
     /// a reply itself only for facts and choices, and then only in words the chat already holds.
     static func fromMac(_ chat: [Message]) async -> [String] {
-        guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return unsure }
+        guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return plain }
         let main = gist(of: last)
         var sorted = byGrammar(main)
         if sorted == nil, var kind = await sort(main) {
             if isMisread(kind, main), !isRemark(main) { kind = await sort(main, isStatement: true) ?? unclear }
             sorted = settle(kind, main)
         }
-        guard let sorted, let known = (kinds + [remark]).first(where: { $0.name == sorted }) else { return unsure }
+        guard let sorted, let known = (kinds + [remark]).first(where: { $0.name == sorted }) else { return plain }
         let formal = isFormal(last)
         switch sorted {
         case "question about a time, place or fact":
             // Only an answer from earlier in the chat will do.
             let source = chat.dropLast().compactMap(\.text).joined(separator: " ")
-            return source.isEmpty ? known.replies : varied(await write(chat, from: source) + known.replies)
+            let replies = has(main, #"\b(you|your|u|ur)\b"#) ? aboutYou : known.replies
+            return source.isEmpty ? replies : varied(await write(chat, from: source) + replies)
         case "choice between options":
             return varied(await write(chat, from: main) + known.replies)
         case "asks for a favour" where formal, "information or update" where formal: return ["Okay", "Sure", "Thank you"]
         case "invitation or plan" where formal: return ["Yes", "Sorry, I can't", "What time?"]
+        case "information or update", "small talk": return plain(for: main)
         default: return known.replies
         }
     }
@@ -239,9 +261,28 @@ enum Replies {
     static func byGrammar(_ text: String) -> String? {
         if text.count < 90, has(text, #"\w+ or (the |a )?(?!not\b|what\b|something\b)\w+"#) { return "choice between options" }
         if has(text, #"^\W*((hey|bro|dude|man|so|and|but)\W+)?(can|could|will|would) (you|u)\b|^\W*(please|pls|plz)\b|^\W*(send|give|bring|get|lend|show) me\b"#) { return "asks for a favour" }
-        if has(text, #"^\W*((hey|bro|dude|man|so|and|but)\W+)?(are|r|is|am|was|were|do|does|did|have|has|had|can|should|shall) (you|u|we|i|it|he|she|they|the|this|that|your|there)\b"#) { return "yes or no question" }
+        if has(text, #"^\W*((hey|bro|dude|man|so|and|but)\W+)?(are|r|is|am|was|were|do|does|did|have|has|had|can|should|shall) (you|u|we|i|it|he|she|they|the|this|that|your|there)\b(?!\W*$)"#) { return "yes or no question" }
         if has(text, #"^\W*(i |we |just |finally )*(bought|got|won) (a|an|the|my|our) (new|first|job|car|bike|phone|promotion|offer)\b"#) { return "good news" }
+        if has(text, #"^\W*(?!what|when|where|which|who|why|how)\w+( \w+)?\s*\?+\W*$"#), !isInvite(text) { return "yes or no question" }
+        if isInvite(text) { return "invitation or plan" }
+        // Too short for the model, which takes "Tonight" or "7 pm" for an invitation.
+        if text.split(whereSeparator: \.isWhitespace).count < 4, !asks(text), !isRemark(text), !isNews(text), !has(text, #"\b(you|your|u|ur|sick|ill|sad|hurt|lost|stolen|broke|bad)\b"#) { return "information or update" }
         return nil
+    }
+
+    /// Really asks you along. The model calls many messages plans that only mention a time or a place.
+    static func isInvite(_ text: String) -> Bool {
+        if has(text, #"\b(let'?s|let us)\b(?! (see|say|hope|not|face|just say|be honest))|\bjoin (us|me|in)\b|\b(how about|what about) \w+ing\b|\b(you|u|are you|anyone) (up|down) for\b|^\W*(up|down) for\b|\b(inviting|invited|invite) (you|u)\b|\b(you|u)('?re| are) invited\b"#) { return true }
+        if has(text, #"^\W*(lunch|dinner|breakfast|coffee|chai|tea|movie|drinks|party|cricket|football|badminton|gym|walk)\b[^.!?]{0,20}\?"#) { return true }
+        if has(text, #"^\W*(i|he|she|they|it|my|his|her)\b"#) { return false }
+        return has(text, #"\b(we|you|u) should (all |also |really )?(go|meet|come|hang|play|watch|visit|catch|grab|eat|join)\b|^\W*(\w+ )?(wanna|want to)\b|\b(you|u) (wanna|want to) (go|come|meet|play|watch|grab|eat|join|hang)\b"#)
+            || has(text, #"^\W*((hey|bro|dude|so|and|ok|okay|please|just|then|also) )?(come|join)\b(?! (on|back to|to know)\b)|\bcome (over|along|with (us|me)|to my)\b|\bparty at (my|our)\b|^\W*(hey |bro )?meet (me|us|up)\b"#)
+    }
+
+    /// Praise for you, not just a sentence with "you" in it.
+    static func isPraise(_ text: String) -> Bool {
+        has(text, #"\b(you|your|you'?re|u|ur)\b"#) && has(text, #"\b(good|great|nice\w*|amazing\w*|awesome|beautiful\w*|handsome|pretty|cute|best|smart\w*|talented|brilliant|kind|sweet\w*|perfect\w*|lovely|love|well|gorgeous|genius|cool\w*|proud|impress\w*|helpful|funny|legend|incredible|fantastic|stunning)\b"#)
+            && !has(text, #"\b(not|never|n't|don'?t|isn'?t|aren'?t|if|should|hope)\b"#)
     }
 
     private static let unclear = "small talk"
@@ -255,10 +296,13 @@ enum Replies {
     static func settle(_ kind: String, _ text: String) -> String {
         let chat = isRemark(text) ? remark.name : unclear
         switch kind {
-        case "yes or no question" where has(text, #"^\W*(what|when|where|which|who|why|how)\b"#): return "question about a time, place or fact"
+        case "yes or no question" where has(text, #"^\W*(when|which)\b|\b(what|where|who|why|how)\b"#): return "question about a time, place or fact"
+        case "yes or no question" where !text.contains("?") && has(text, #"\b(when|which)\b"#): return "information or update"
         case "question about a time, place or fact", "yes or no question", "choice between options":
             return asks(text) ? (kind == "choice between options" ? "yes or no question" : kind) : chat
-        case "compliment": return has(text, #"\b(you|your|you're|u|ur)\b"#) ? kind : remark.name
+        case "compliment": return isPraise(text) ? kind : has(text, #"\b(you|your|you're|u|ur)\b"#) ? "information or update" : remark.name
+        case "invitation or plan" where !isInvite(text): return isRemark(text) ? remark.name : "information or update"
+        case "angry or upset with me" where !has(text, #"\b(you|your|you're|u|ur)\b"#): return "information or update"
         case "good news" where !isNews(text): return isRemark(text) ? remark.name : "information or update"
         case "small talk": return chat
         case "information or update": return isRemark(text) ? remark.name : kind
@@ -273,7 +317,8 @@ enum Replies {
 
     /// Says what someone thinks of a thing, rather than what happened.
     static func isRemark(_ text: String) -> Bool {
-        !text.contains("?") && (has(text, #"^\W*((it|that|this)('?s| is| was| looks| sounds| seems) |looks |sounds |seems )?(so |very |really |pretty |quite |too |not )?(good|great|nice|cool|awesome|amazing|bad|fine|okay|ok|interesting|useful|helpful|perfect|expensive|costly|cheap|decent|boring)\b"#)
+        // "Good, we can start now" and "Okay bro" only begin like an opinion.
+        !text.contains("?") && !has(text, #"^\W*(good|great|nice|cool|fine|ok|okay),? (i|i'?m|i'?ll|we|he|she|they|the|bro|bhai|so|then|if|by|now|will|let)\b"#) && (has(text, #"^\W*((it|that|this)('?s| is| was| looks| sounds| seems) |looks |sounds |seems )?(so |very |really |pretty |quite |too |not )?(good|great|nice|cool|awesome|amazing|bad|fine|okay|ok|interesting|useful|helpful|perfect|expensive|costly|cheap|decent|boring)\b"#)
             || (has(text, #"\b(but|although|though|however)\b"#) && has(text, #"\b(good|great|nice|cool|awesome|amazing|bad|fine|well|useful|expensive|costly|cheap|limited|only|works?)\b"#)))
     }
 
