@@ -205,10 +205,21 @@ func selfTest() -> Never {
     check("only from the list", read?.picks, ["Tu bata"]); check("no made-up time", read?.own, ["Ghar pe milte hai"])
     check("writes like you", SmartReplies.read(#"{"pick":["Okay"]}"#, chat: [Message("Your message, hello, 9:30 PM, Sent to Asha, Read"), friend])?.picks, ["okay"])
     check("bad answer", SmartReplies.read("sorry", chat: [friend])?.picks, nil)
-    check("two and one", SmartReplies.mix(["A", "B"], ["C", "D"], listLeads: true).map(\.source), [.list, .groq, .list])
-    check("one and two", SmartReplies.mix(["A", "B"], ["C", "D"], listLeads: false).map(\.source), [.groq, .list, .groq])
-    check("said twice", SmartReplies.mix(["Okay"], ["okay!", "sure"], listLeads: true).map(\.text), ["Okay", "sure"])
-    check("much the same", SmartReplies.mix(["No", "When?"], ["Nope", "What time?"], listLeads: true).map(\.text), ["No", "When?"])
+    check("two of its own, one pick", SmartReplies.mix(["A", "B"], ["C", "D", "E"]).map(\.text), ["C", "D", "A"])
+    check("wrote too little", SmartReplies.mix(["A", "B"], ["C"]).map(\.source), [.groq, .list, .list])
+    check("said twice", SmartReplies.mix(["Okay", "Hmm"], ["okay!", "sure"]).map(\.text), ["okay!", "sure", "Hmm"])
+    check("much the same", SmartReplies.mix(["No"], ["Nope", "Which movie?", "Kab?"]).map(\.text), ["Nope", "Which movie?", "Kab?"])
+    check("generic isn't its own", SmartReplies.read(#"{"pick":["Okay"],"write":["arre yaar!","proxy laga de yaar"]}"#, chat: [friend])?.own, ["Proxy laga de yaar"])
+    for t in ["attendance short hai meri", "mera charger kho gaya", "assignment submit karna bhul gaya", "kuch nahi padha maine"] { check("trouble: \(t)", Replies.inHinglish("small talk", t).first, "Arre yaar") }
+    for t in ["Jhootha hai tu pakka", "jhut mat bol", "tu jhooth bol raha hai"] { check("called a liar: \(t)", Replies.instant(for: t)?.first, "Arre sach mein") }
+    check("someone else lied", Replies.instant(for: "wo jhooth bol raha hai")?.first == "Arre sach mein", false)
+    check("called names", Replies.instant(for: "pagal hai kya tu")?.first, "Haha")
+    for t in ["bada aaya engineer", "tu toh gaya aaj"] { check("not a question: \(t)", Replies.inHinglish("yes or no question", t).contains("Nahi"), false) }
+    for t in ["bas khatam ho gaya", "bhai pahunch gaya", "bus aa rahi"] { check("unclear, so not yes or no: \(t)", (Replies.instant(for: t) ?? []).prefix(3).filter { ["Haan", "Nahi", "Abhi nahi", "Ek min"].contains($0) }.count <= 1, true) }
+    for t in ["kal aa raha hai?", "khana khaya", "notes bhej de"] { check("clear: \(t)", Replies.instant(for: t)?.first, "Haan") }
+    check("someone else is mad", Replies.instant(for: "ye banda pagal hai")?.contains("Tu bhi") ?? false, false)
+    check("a real question", Replies.answers("tujhe ye pasand hai kya").first, "Haan"); check("asks for a fact", Replies.answers("ye kaun hai").first, "Pata nahi")
+    for t in ["koi problem nahi", "aaj ghar pe hu", "problem solve ho gayi"] { check("no trouble: \(t)", Replies.isTrouble(t), false) }
     check("list is ready-made", SmartReplies.list.allSatisfy(Replies.isReadyMade), true)
     check("add keys", Groq.edit("# mine\none\n", add: ["one", "two"]), "# mine\none\ntwo\n")
     check("remove a key", Groq.edit("# mine\none\ntwo\n", remove: "one"), "# mine\ntwo\n")

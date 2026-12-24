@@ -58,7 +58,7 @@ enum Replies {
         hai hain nahi nhi kya kal aaj bhai yaar mein kar karo karna raha rahe rahi aur toh bhi tum mujhe tujhe kab kyu kyun acha accha haan abhi chal \
         bata batao aana jana gaya gya gayi mera meri mere tera teri tu kitne kitna kaha kahan kidhar paise ghar bhej dega degi hu hoon ka ki ke ye wo woh \
         koi kuch arre milte milna chalega chalna chale theek thik baje bahut bohot jaldi liya diya wala matlab sahi pakka khana khaya khaye ruk ruko gussa naraz naraaz soya chalo nahin padhai \
-        maine humne usne gaye gyi mila mili jeet diye lagi
+        jhut jhuth jhoot jhooth jhutha jhootha jhoota maine humne usne gaye gyi mila mili jeet diye lagi
         """.split { !$0.isLetter }.map(String.init))
 
     /// Ready-made Hinglish, as Apple's model can't write it. Worded to suit anyone, whoever is asking.
@@ -96,6 +96,9 @@ enum Replies {
 
     /// Hinglish statements known by their words.
     private static let said: [(String, [String])] = [
+        // Called a liar, or names, mostly in fun. Not when it's about someone else.
+        (#"^(?!.*\b(wo|woh|usne|uska|uski|vo|maine|mai|main|mujhe|mujhse)\b).*\bjh?(u|oo)th?(h|a|i|e|aa|ha|hi|he)?\b"#, ["Arre sach mein", "Kasam se", "Nahi yaar", "Kya jhooth?", "Haha pakda gaya"]),
+        (#"^(?=.*\b(tu|tum|abe|oye)\b|\W*pagal hai)(?!.*(\?|\b(wo|woh|usne|vo|mai|main|mera|meri|sir|teacher)\b)).*\b(pagal|bewakoof|bewkoof|nalayak|gadha|gadhe|ullu|idiot|stupid|kamina|kamine|drame ?baaz|nautanki|besharam|kanjoos|aalsi)\b"#, ["Haha", "Tu bhi", "Accha ji", "Tujhse kam", "Arre"]),
         // Leaves the choice to you, which "Ek min" doesn't answer.
         (#"^(?!\W*(\w+ )?(mai|main|mein|maine|hum|wo|woh|usne)\b)(?!.*\b(bata|bol) ?de\b).*(\b(decide|choose|select|final|finali[sz]e|pick) ?(kar|kr|karo|karle|karlo|karna|kariyo|bata)|\b(tu|tum|aap) (hi |khud )?(bata|decide|choose|pick|dekh le)\b|\b(jo|jaha+n?|jab|jaisa) (tu|tum|tera|tujhe|aap)\b|\b(teri|tumhari) (marzi|choice)\b)"#,
          ["Thik hai", "Tu hi bata", "Kuch bhi chalega", "Soch ke batata hu", "Okay", "Dekhte hai"]),
@@ -117,23 +120,47 @@ enum Replies {
         return text.contains("!") || has(text, #"\b(mujhe|maine|mera|meri|mere|mai|main|mein|hum|humne|hame|hamara|usne|uska|uski|wo|woh|unhone|finally)\b"#) || text.split(whereSeparator: \.isWhitespace).count > 3
     }
 
+    /// Something went wrong, in words the Mac's model often misses.
+    static func isTrouble(_ text: String) -> Bool {
+        has(text, #"\b(attendance|paise|paisa|balance|time)\b.*\b(short|kam)\b|\b(kho|toot|tut|chhut|chhoot|chut|phas|fas|phat|ruk|atak) ga[yi]\w*|\bbh(u|oo)l ga[yi]\w*|\b(fail|reject|chori)\b|\bback lag|\b(kuch|kuchh) (nahi|nhi|nahin) (padha|aata|hua)\b|\b(problem|dikkat)\b"#)
+            && !has(text, #"\b(koi|no) (problem|dikkat)\b|\b(problem|dikkat) (nahi|nhi|nahin|solve)\b"#)
+    }
+
     /// The replies to a Hinglish message of a kind.
     static func inHinglish(_ kind: String?, _ text: String) -> [String] {
         let rule = hinglish.first { has(text, $0.0) }?.1
+        if isTrouble(text), kind != "good news", kind != "angry or upset with me", kind != "teasing or joking" { return bad }
         switch kind {
         case "good news": return good
         case "sad or bad news": return bad
         case "angry or upset with me": return ["Sorry yaar", "Arre nahi", "Kya hua?", "Galti ho gayi"]
         case "teasing or joking": return ["Haha", "Accha ji", "Chal chal", "Lol"]
         case "compliment": return has(text, #"\b(tu|tum|tera|teri|tune|aap|you)\b"#) ? ["Thank you yaar", "Haha thanks", "Tu bhi", "Arre"] : told
-        case "yes or no question", "question about a time, place or fact", "choice between options", "asks for a favour": return isTelling(text) && has(text, #"!|\b(mujhe|maine|mera|meri|mai|main|usne|wo|woh|nahi|nhi|nahin)\b"#) ? told : rule ?? asked
+        case "yes or no question", "question about a time, place or fact", "choice between options", "asks for a favour": return isTelling(text) && has(text, #"!|\b(mujhe|maine|mera|meri|mai|main|usne|wo|woh|nahi|nhi|nahin)\b"#) ? told : rule.map { unlessUnsure($0, text) } ?? answers(text)
         case "invitation or plan": return ["Haan", "Nahi yaar", "Kab?", "Pakka", "Chalo", "Dekhte hai"]
         default: return told
         }
     }
 
-    private static let asked = ["Haan", "Nahi", "Ek min", "Pata nahi", "Shayad", "Kyu?"]
-    private static let told = ["Thik hai", "Accha", "Sahi hai", "Okay", "Haan", "Hmm", "Theek hai ji", "Nice"]
+    /// Yes and no only for something that is really asked. The Mac's model often takes a remark for a question.
+    static func answers(_ text: String) -> [String] {
+        guard asksInHindi(text) else { return told }
+        return has(text, #"\b(kab|kaha+n?|kidhar|kyu+n?|kaun|kitn[aei]|kais[aei])\b|\bkya\b(?=.*\b(kar|bol|hua|chahiye|matlab|khaya|laya|lena|dena)\w*)"#) ? facts : asked
+    }
+
+    /// "Khatam ho gaya" may be a question or news. Unless it clearly asks you something, one "Haan" is enough.
+    static func unlessUnsure(_ replies: [String], _ text: String) -> [String] {
+        let yesNo: Set<String> = ["Haan", "Nahi", "Abhi nahi", "Ek min", "Nahi yaar", "Pakka", "Thoda sa", "Ho gaya"]
+        guard replies.prefix(3).filter(yesNo.contains).count > 1, !asksInHindi(text),
+              !has(text, #"\b(tu|tum|tune|tumne|aap|aapne|tera|teri|tujhe)\b|\b(bhej|de|kar|bata|bol|le|la|ruk|sun|uth|pick) ?(de|dena|do|diyo|dio|na|lena|le|lo|aa|kar)\b|\bbhej\b|\b(milte|chalte|milna|chalo|chale|chalein|khaya)\b|^\W*(\w+ )?chal\b"#) else { return replies }
+        return unsureHindi
+    }
+
+    private static let unsureHindi = ["Accha", "Haan", "Phir?", "Thik hai", "Hmm"]
+    private static let asked = ["Haan", "Nahi", "Pata nahi", "Shayad", "Kyu?"]
+    private static let facts = ["Pata nahi", "Dekh ke batata hu", "Tu bata", "Yaad nahi", "Kyu?"]
+    /// Nothing cheerful here: these are for when the kind of news isn't clear.
+    private static let told = ["Accha", "Thik hai", "Phir?", "Okay", "Hmm", "Haan", "Theek hai ji", "Sahi hai"]
     private static let sadHindi = ["Sorry yaar", "Main hu na", "Kya hua?", "Sab thik hoga", "Call karu?"]
     private static let sadEnglish = ["I'm so sorry", "I'm here", "Want to talk?", "Can I call?", "Stay strong"]
 
@@ -151,7 +178,7 @@ enum Replies {
             if isSad(text) { return sadHindi }
             if let r = first(ready) ?? first(said) { return r }
             // The rest of the rules answer questions and requests. News goes to the model, which reads Hinglish well.
-            return isTelling(text) ? nil : first(hinglish) ?? (asksInHindi(text) ? asked : nil)
+            return isTelling(text) ? nil : first(hinglish).map { unlessUnsure($0, text) } ?? (asksInHindi(text) ? answers(text) : nil)
         }
         if isSad(text) { return sadEnglish }
         if let r = first(ready) { return r }
@@ -204,7 +231,7 @@ enum Replies {
     }
 
     private static let readyMade: Set<String> = {
-        var all = Set(SmartReplies.list + usual + unsure + aboutYou + plain + remark.replies + asked + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
+        var all = Set(SmartReplies.list + usual + unsure + aboutYou + plain + remark.replies + asked + facts + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
         for k in kinds { all.formUnion(inHinglish(k.name, "tu")) }
         for r in ready + hinglish + said { all.formUnion(r.1) }
         for k in kinds { all.formUnion(k.replies) }
@@ -408,7 +435,7 @@ enum Replies {
     }
 
     /// Throws out replies that shout, make up numbers, repeat the chat or hit the wrong tone.
-    static func check(_ lines: [String], chat: [Message]) -> [String] {
+    static func check(_ lines: [String], chat: [Message], keepYaar: Bool = false) -> [String] {
         let said = chat.compactMap(\.text).joined(separator: " ").lowercased()
         func numbers(_ s: String) -> [String] { s.split { !$0.isNumber }.map(String.init) }
         let known = Set(numbers(said)), shouts = chat.contains { $0.mine && ($0.text.map(isShouting) ?? false) }
@@ -417,7 +444,7 @@ enum Replies {
             var t = line.lowercased() == "y" ? "yes" : line
             if t.range(of: #"^ya+s{2,}\W*$"#, options: [.regularExpression, .caseInsensitive]) != nil { continue }
             // "bro, why?" three times over reads like a robot.
-            t = t.replacingOccurrences(of: #"^(bro|bhai|yaar|dude|man)\b[\s,]+|[\s,]+(bro|bhai|yaar|dude)(?=\W*$)"#, with: "", options: [.regularExpression, .caseInsensitive])
+            if !keepYaar { t = t.replacingOccurrences(of: #"^(bro|bhai|yaar|dude|man)\b[\s,]+|[\s,]+(bro|bhai|yaar|dude)(?=\W*$)"#, with: "", options: [.regularExpression, .caseInsensitive]) }
             if t.range(of: #"^(meh|brb|oops|wha|w/u|huh|idk|yas|y)\W*$"#, options: [.regularExpression, .caseInsensitive]) != nil { continue }
             if isShouting(t), !shouts { t = t.prefix(1) + t.dropFirst().lowercased() }
             let bare = t.lowercased().filter { $0.isLetter || $0.isNumber }
