@@ -114,6 +114,21 @@ func selfTest() -> Never {
     habits.tapped("No")
     check("favourite first", habits.order(["Yes", "No", "Not sure"]), ["No", "Yes", "Not sure"])
     for _ in 0..<5 { habits.tapped("under the mat") }
+    let mine = Habits(nil), plan = ["Haan", "Nahi", "Kab?", "Pakka", "Dekhte hai", "Chalo"]
+    check("first three until it learns", Replies.pick(plan, favourites: mine), ["Haan", "Nahi", "Kab?"])
+    for m in ["pakka", "Pakka!", "PAKKA 👍"] { mine.sent(m) }
+    check("typed replies come up", Replies.pick(plan, favourites: mine), ["Pakka", "Haan", "Kab?"])
+    for m in ["thik h", "theek hai", "Thik hai"] { mine.sent(m) }
+    check("spellings count together", mine.order(["Accha", "Thik hai"]), ["Thik hai", "Accha"])
+    let once = Habits(nil)
+    for _ in 0..<2 { once.tapped("Pakka"); once.sent("Pakka") }
+    check("a tap counts once", once.order(plan).first, "Haan")
+    check("own words not matched", ["meet me at the station at 5", "Rahul", "the code is 4821", ""].map(Replies.matching), [nil, nil, nil, nil])
+    for (text, first) in [("did you eat?", "Yes"), ("khana khaya?", "Haan"), ("bro are you free tonight?", "Yes"), ("can i call you", "Sure"), ("running late, sorry", "No worries"),
+                          ("wait 2 min", "Okay"), ("reached home", "Great"), ("nvm", "Okay"), ("aur bata", "Kuch nahi"), ("ruk bhai", "Thik hai"), ("naraz hai kya?", "Nahi yaar")] {
+        check(text, Replies.instant(for: text)?.first, first)
+    }
+    for text in ["i am free to choose my own hours", "she sent flowers to her mom", "why did the meeting move to Friday", "the late fee is 500 now", "did you have the notes from class?", "why not", "what happened to the project deadline"] { check("not matched: \(text)", Replies.instant(for: text), nil) }
     check("chat replies not kept", habits.order(["Yes", "under the mat"]), ["Yes", "under the mat"])
 
     let old = Message("Your message, hello, 9:30 PM, Sent to Asha, Read"), new = Message("Your message, see you at 5, 9:31 PM, Sent to Asha, Sent")

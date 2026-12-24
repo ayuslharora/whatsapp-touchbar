@@ -7,54 +7,85 @@ enum Replies {
     static let usual = ["Yes", "No", "I see"]
 
     private static let ready: [(String, [String])] = [
-        (#"\b(happy|hapy|hbd)\b.*\b(b'?day|bday|birthday)\b|\bhbd\b|janam ?din|जन्मदिन"#, ["Thank you! 😊", "Thanks ❤️", "Means a lot!"]),
-        (#"happy (new year|diwali|holi|eid|christmas|navratri|raksha)|merry christmas|eid mubarak|शुभ"#, ["Same to you! 🎉", "Thank you! 😊", "You too ❤️"]),
-        (#"\bcongrat|\bcongo\b|badhai|mubarak|बधाई"#, ["Thank you! 😊", "Thanks 🙌", "Means a lot!"]),
-        (#"\bgood ?morning\b|\bgm\b|suprabhat"#, ["Good morning! ☀️", "Morning! 😊", "Hey!"]),
-        (#"\bgood ?night\b|\bgn\b|shubh ratri"#, ["Good night! 🌙", "Sleep well 😊", "Night!"]),
-        (#"\b(thank you|thanks|thanku|thnx|thx|tysm|ty|shukriya|dhanyavaad)\b|धन्यवाद"#, ["Welcome 😊", "Anytime 🙌", "No problem"]),
+        (#"\b(happy|hapy|hbd)\b.*\b(b'?day|bday|birthday)\b|\bhbd\b|janam ?din|जन्मदिन"#, ["Thank you! 😊", "Thanks ❤️", "Means a lot!", "Thanks a lot!", "Aww thank you", "Thank you so much"]),
+        (#"happy (new year|diwali|holi|eid|christmas|navratri|raksha)|merry christmas|eid mubarak|शुभ"#, ["Same to you! 🎉", "Thank you! 😊", "You too ❤️", "Wish you the same", "Same to you", "Thanks!"]),
+        (#"\bcongrat|\bcongo\b|badhai|mubarak|बधाई"#, ["Thank you! 😊", "Thanks 🙌", "Means a lot!", "Thanks a lot!", "Thank you so much"]),
+        (#"\bgood ?morning\b|\bgm\b|suprabhat"#, ["Good morning! ☀️", "Morning! 😊", "Hey!", "Good morning", "Gm", "Morning"]),
+        (#"\bgood ?night\b|\bgn\b|shubh ratri"#, ["Good night! 🌙", "Sleep well 😊", "Night!", "Good night", "Gn", "Sweet dreams"]),
+        (#"\b(thank you|thanks|thanku|thnx|thx|tysm|ty|shukriya|dhanyavaad)\b|धन्यवाद"#, ["Welcome 😊", "Anytime 🙌", "No problem", "Welcome", "Anytime", "No worries"]),
         (#"^(?!.*\?).*\b(you|u) (look(ed)?|are|r|were) (so |very |really |too )?(good|great|nice|amazing|beautiful|handsome|pretty|cute|awesome|the best)\b|^\W*(nice|great|cool|lovely|good) (pic|photo|dp|one|work|job)\b"#, ["Thank you!", "Thanks 😊", "Haha thanks"]),
-        (#"^\W*(ok(ay)? )?(bye+|cya|see (you|ya|u)|talk later|ttyl)\b(?!.*\?)"#, ["Bye!", "See you", "Okay"]),
-        (#"^\W*(i'?m |i am )?(on my way|omw|reaching|coming)\b(?!.*\?)"#, ["Okay", "Cool", "How long?"]),
-        (#"\b(call|text|message|msg|ping|tell) (you|u) (later|soon|tomorrow|tmrw)\b(?!.*\?)"#, ["Okay", "Sure", "No problem"]),
-        (#"^\W*(hi+|hey+|hello+|hlo|yo|sup|what'?s up)\b\W*(bro|man|dude|there)?\W*$"#, ["Hey!", "Hi", "What's up?"]),
-        (#"^\W*(ok+|okay|k|kk|cool|fine|done|sure|alright|got it)\W*$"#, ["Okay", "Cool"]),
-        (#"^\W*(haha\w*|hehe\w*|lol|lmao|😂|🤣)+\W*$"#, ["Haha", "😂"]),
-        (#"\bhow (are|r) (you|u)\b|\bhow'?s it going\b"#, ["I'm good", "Not bad", "You?"]),
-        (#"\bwyd\b|\bwhat (are|r) (you|u) (doing|up to)\b"#, ["Nothing much", "Bit busy", "You?"]),
-        (#"\bwhere (are|r) (you|u)\b"#, ["On my way", "Almost there", "At home"]),
-        (#"^\W*(i'?m |i am )?(so |really |very )?sorry\b|\bmy bad\b"#, ["It's okay", "No worries"]),
+        (#"^\W*(ok(ay)? )?(bye+|cya|see (you|ya|u)|talk later|ttyl)\b(?!.*\?)"#, ["Bye!", "See you", "Okay", "Take care", "Talk later", "Good night"]),
+        (#"^\W*(i'?m |i am )?(on my way|omw|reaching|coming)\b(?!.*\?)"#, ["Okay", "Cool", "How long?", "Waiting", "Come soon", "Great"]),
+        (#"\b(call|text|message|msg|ping|tell) (you|u) (later|soon|tomorrow|tmrw)\b(?!.*\?)"#, ["Okay", "Sure", "No problem", "Cool", "Take your time", "Alright"]),
+        (#"^\W*(hi+|hey+|hello+|hlo|yo|sup|what'?s up)\b\W*(bro|man|dude|there)?\W*$"#, ["Hey!", "Hi", "What's up?", "Hello", "Yo", "Hey, how are you?"]),
+        (#"^\W*(ok+|okay|k|kk|cool|fine|done|sure|alright|got it)\W*$"#, ["Okay", "Cool", "👍", "Great", "Done"]),
+        (#"^\W*(haha\w*|hehe\w*|lol|lmao|😂|🤣)+\W*$"#, ["Haha", "😂", "Hahaha", "Lol"]),
+        (#"\b(did|have|had) (you|u) (eat|eaten)\b|^\W*((did|have) (you|u) )?(had|have|eaten) (your |ur )?(lunch|dinner|breakfast|food)\b\W*(yet)?\W*$"#, ["Yes", "Not yet", "You?", "Just did", "Eating now"]),
+        (#"\b(are |r )?(you|u) (free|awake|up|there)\b[^.!]{0,25}\?|^\W*(free|awake)\W*\?"#, ["Yes", "A bit busy", "What's up?", "Yeah", "Not now", "In a bit"]),
+        (#"\b(can|could|shall|should) (i|we) (call|talk)\b|^\W*(please |pls )?call me( (now|back|asap|once|please|pls))?\W*$"#, ["Sure", "In a bit", "Everything okay?", "Okay", "Calling", "Can't right now"]),
+        (#"\b(running|be|getting) (a (bit|little) )?late\b(?!.*\?)|\bstuck in (the )?traffic\b"#, ["No worries", "Okay", "How long?", "No problem", "Take your time"]),
+        (#"^\W*((ok|okay|hey|bro) )?(wait|hold on|one (sec|min)|1 (sec|min)|give me (a|one|1|2|5) \w+|gimme a \w+|brb)\b(?!.*\?)"#, ["Okay", "No rush", "Take your time", "Sure", "Waiting"]),
+        (#"^\W*(i'?m |i am |i |just )*(home|reached( home| safely)?|got home)\W*$"#, ["Great", "Okay", "Rest well", "Good", "👍"]),
+        (#"\bif (you|u) need (any|some|help|me)"#, ["Thank you!", "Sure", "Will do", "Thanks a lot!"]),
+        (#"\blet me know\b|\bkeep me (posted|updated)\b"#, ["Sure", "Okay", "Will do", "Yes", "👍"]),
+        (#"^\W*(i'?ve |i have |i |have |just )*(sent|shared|mailed|emailed|forwarded) (you |u )?(it|the|that|this|them|a|my|on|to|over)\b(?!.*\?)|\bcheck your (mail|email|inbox)\b"#, ["Got it", "Will check", "Thanks!", "Okay", "Checking"]),
+        (#"^\W*(never ?mind|nvm|forget it|leave it)\b"#, ["Okay", "You sure?", "Tell me", "Alright"]),
+        (#"^\W*(oh |wait )?(really|seriously|for real|fr|sure)\W*\?"#, ["Yes", "Haha yes", "For real", "Yeah", "Not really"]),
+        (#"^\W*(hey |bro )?(what happened|what'?s wrong|(are )?(you|u) (ok|okay|alright)|(is )?everything (ok|okay|alright|fine))\W*\??\W*$"#, ["All good", "Nothing much", "Will tell you", "Yes", "Just tired"]),
+        (#"^\W*(guess what|you know what|bro listen|listen)\b\W*$"#, ["Tell me", "What?"]),
+        (#"^\W*why\W*$"#, ["Nothing", "Just like that", "Will tell you", "No reason"]),
+        (#"^\W*(exactly|true|right|same|agreed|i know|ikr|facts|yeah|yep|yup)\W*$"#, ["Haha", "Yeah", "Right", "👍", "Okay"]),
+        (#"\bhow (are|r) (you|u)\b|\bhow'?s it going\b"#, ["I'm good", "Not bad", "You?", "All good", "Doing well", "Fine"]),
+        (#"\bwyd\b|\bwhat (are|r) (you|u) (doing|up to)\b"#, ["Nothing much", "Bit busy", "You?", "Nothing", "Working", "Just chilling"]),
+        (#"\bwhere (are|r) (you|u)\b"#, ["On my way", "Almost there", "At home", "Outside", "In class", "At work"]),
+        (#"^\W*(i'?m |i am )?(so |really |very )?sorry\b|\bmy bad\b"#, ["It's okay", "No worries", "It's fine", "No problem", "Don't worry"]),
         (#"\b(love|miss) (you|u)\b"#, ["Love you too ❤️", "Miss you too", "❤️"]),
         (#"\b(all the best|best of luck|good luck|get well|take care)\b"#, ["Thank you!", "Thanks 😊"]),
-        (#"\byou('?re| are)? (so |such a |a |very )*(lazy|idiot|dumb|stupid|mad|crazy|useless|annoying|slow|late)\b|never compliment"#, ["Haha", "Okay okay", "So mean"]),
-        (#"^\W*(so |and |hey |bro )?how (was|were|did|is|'?s)\b"#, ["Good", "Not bad", "Not great"]),
-        (#"\bi'?m (so |very |really )?(hungry|tired|sleepy|bored|cold|starving)\b"#, ["Same", "Haha", "Me too"]),
+        (#"\byou('?re| are)? (so |such a |a |very )*(lazy|idiot|dumb|stupid|mad|crazy|useless|annoying|slow|late)\b|never compliment"#, ["Haha", "Okay okay", "So mean", "Lol", "Whatever", "Very funny"]),
+        (#"^\W*(so |and |hey |bro )?how (was|were|did|is|'?s)\b"#, ["Good", "Not bad", "Not great", "Great", "Okay okay", "It was fun"]),
+        (#"\bi'?m (so |very |really )?(hungry|tired|sleepy|bored|cold|starving)\b"#, ["Same", "Haha", "Me too", "Oh no", "Same here"]),
     ]
     private static let hindi: Set<String> = Set("""
         hai hain nahi nhi kya kal aaj bhai yaar mein kar karo karna raha rahe rahi aur toh bhi tum mujhe tujhe kab kyu kyun acha accha haan abhi chal \
         bata batao aana jana gaya gya gayi mera meri mere tera teri tu kitne kitna kaha kahan kidhar paise ghar bhej dega degi hu hoon ka ki ke ye wo woh \
-        koi kuch arre milte milna chalega chalna chale theek thik baje bahut bohot jaldi liya diya wala matlab sahi pakka
+        koi kuch arre milte milna chalega chalna chale theek thik baje bahut bohot jaldi liya diya wala matlab sahi pakka khana khaya khaye ruk ruko gussa naraz naraaz soya chalo nahin padhai
         """.split { !$0.isLetter }.map(String.init))
 
     /// Ready-made Hinglish, as Apple's model can't write it. Worded to suit anyone, whoever is asking.
     private static let hinglish: [(String, [String])] = [
-        (#"birthday.*bh(oo|u)l|bh(oo|u)l.*birthday"#, ["Sorry yaar", "Yaad hai", "Party kab?"]),
-        (#"kharab|\bbura\b|\bfail\b|tension|pareshan"#, ["Koi na yaar", "Ho jaata hai", "Kya hua?"]),
-        (#"\bthak|neend|\bthaka"#, ["So ja", "Same yaar", "Kya hua?"]),
-        (#"\bbore?\b|\bboring\b"#, ["Same", "Call kar", "Kya kare?"]),
-        (#"\bpais[ae]\b|udha+r"#, ["Jaldi", "Thoda ruk", "Kitne the?"]),
-        (#"nah?i? (aa|ho|kar|ja|chal)\w* ?(pa\w*|sak\w*)?|nah?i aa"#, ["Thik hai", "Koi na", "Kya hua?"]),
-        (#"kitne baje|\bkab\b"#, ["Ek min", "Abhi pata nahi", "Tu bata"]),
-        (#"\bkaha+n?\b|kidhar"#, ["Ghar pe", "Raaste mein", "Tu kaha hai?"]),
-        (#"pah?unch"#, ["Haan", "Abhi nahi", "Thodi der mein"]),
-        (#"aa rah|aa?yeg|aaeg|chaleg|\bchaln?[ae]\b|\bmilte\b|\bmilna\b|\bmileg"#, ["Haan", "Nahi", "Kab?"]),
-        (#"(ho|kar|kha|mil|le) ?(gaya|gya|gayi|liya|li)\b"#, ["Haan", "Abhi nahi", "Thoda baaki"]),
-        (#"\bbhej|\bde de\b|\bkar (de|dena|lena|le)\b|\ble aa|\bpick\b"#, ["Haan", "Ek min", "Abhi nahi"]),
-        (#"kya k(a)?r"#, ["Kuch nahi", "Thoda busy", "Tu bata"]),
-        (#"\bkais[aei]\b"#, ["Badhiya", "Thik hu", "Tu bata"]),
-        (#"\bcall\b|\bphone (kar|kr|karu)"#, ["Haan kar", "Thodi der mein", "Kya hua?"]),
-        (#"\bkyu+n?\b"#, ["Aise hi", "Kuch nahi", "Baad mein"]),
+        (#"birthday.*bh(oo|u)l|bh(oo|u)l.*birthday"#, ["Sorry yaar", "Yaad hai", "Party kab?", "Yaad tha"]),
+        (#"kharab|\bbura\b|\bfail\b|tension|pareshan"#, ["Koi na yaar", "Ho jaata hai", "Kya hua?", "Sab thik hoga", "Tension mat le", "Arre yaar"]),
+        (#"\bkhaya\b|\bkhana (kha li|ho g)"#, ["Haan", "Abhi nahi", "Tune khaya?", "Bas abhi", "Nahi"]),
+        (#"^\W*(\w+ )?so (gaya|gya|gayi|gye|rah\w+)\b.*\?|\bjaag r"#, ["Nahi", "Bas abhi", "Bol", "Haan", "Kya hua?"]),
+        (#"\bgussa\b|\bnar+a+[jz]\b"#, ["Nahi yaar", "Sorry", "Kya hua?", "Arre nahi", "Thoda sa"]),
+        (#"^\W*(\w+ )?kya hua\b(\W+\w+)?\W*$|sab (thik|theek)( hai)?\W*\?"#, ["Kuch nahi", "Sab thik", "Baad mein", "Haan", "Bas aise hi"]),
+        (#"kya ch(a)?l r|kya haal|\baur (bata|suna|bhai|kya)"#, ["Kuch nahi", "Bas aise hi", "Tu bata", "Sab badhiya", "Mast"]),
+        (#"\b(late|der) (ho|lag)"#, ["Koi na", "Thik hai", "Kitni der?", "Aaram se", "Jaldi aa"]),
+        (#"^\W*(\w+ )?(ruk|ruko|rukja|ek min(ute)?|1 min|do min|2 min|wait)\b(?!.*\?)"#, ["Thik hai", "Aaram se", "Koi na", "Haan", "Okay"]),
+        (#"\b(bata|bol) ?(de|dena|diyo|dio)\b|\bbatana\b"#, ["Haan", "Thik hai", "Ek min", "Pakka", "Okay"]),
+        (#"\bpata (hai|h)\b.*\?|^\W*pata (hai|h)\b"#, ["Haan", "Nahi", "Kya?", "Bata", "Sach mein?"]),
+        (#"\b(sach+i?|pakka|sachme)\b.*\?"#, ["Haan", "Pakka", "Nahi", "Haan yaar", "Shayad"]),
+        (#"\bpadh(a|ai|li|liya|na|raha|rahi)\b|\bsyllabus\b"#, ["Haan", "Thoda sa", "Abhi nahi", "Nahi yaar", "Kal se"]),
+        (#"\bthak|neend|\bthaka"#, ["So ja", "Same yaar", "Kya hua?", "Rest kar", "Aaram kar"]),
+        (#"\bbore?\b|\bboring\b"#, ["Same", "Call kar", "Kya kare?", "Same yaar", "Kuch dekh le"]),
+        (#"\bpais[ae]\b|udha+r"#, ["Jaldi", "Thoda ruk", "Kitne the?", "Kal pakka", "Thik hai", "Haan"]),
+        (#"nah?i? (aa|ho|kar|ja|chal)\w* ?(pa\w*|sak\w*)?|nah?i aa"#, ["Thik hai", "Koi na", "Kya hua?", "Koi baat nahi", "Accha", "Arre yaar"]),
+        (#"kitne baje|\bkab\b"#, ["Ek min", "Abhi pata nahi", "Tu bata", "Thodi der mein", "Kal", "Jaldi"]),
+        (#"\bkaha+n?\b|kidhar"#, ["Ghar pe", "Raaste mein", "Tu kaha hai?", "Bahar", "Class mein", "Bas aa gaye"]),
+        (#"pah?unch"#, ["Haan", "Abhi nahi", "Thodi der mein", "Bas pahunch gaye", "Nahi"]),
+        (#"aa rah|aa?yeg|aaeg|chaleg|\bchaln?[ae]\b|\bmilte\b|\bmilna\b|\bmileg"#, ["Haan", "Nahi", "Kab?", "Pakka", "Dekhte hai", "Chalo"]),
+        (#"(ho|kar|kha|mil|le) ?(gaya|gya|gayi|liya|li)\b"#, ["Haan", "Abhi nahi", "Thoda baaki", "Ho gaya", "Nahi", "Bas ho gaya"]),
+        (#"\bbhej|\bde de\b|\bkar (de|dena|lena|le)\b|\ble aa|\bpick\b"#, ["Haan", "Ek min", "Abhi nahi", "Thik hai", "Thodi der mein", "Ruk"]),
+        (#"kya k(a)?r"#, ["Kuch nahi", "Thoda busy", "Tu bata", "Bas aise hi", "Ghar pe", "Padhai"]),
+        (#"\bkais[aei]\b"#, ["Badhiya", "Thik hu", "Tu bata", "Mast", "Sab badhiya", "Bas chal raha hai"]),
+        (#"\bcall\b|\bphone (kar|kr|karu)"#, ["Haan kar", "Thodi der mein", "Kya hua?", "Ruk", "Abhi busy", "Haan"]),
+        (#"\bkyu+n?\b"#, ["Aise hi", "Kuch nahi", "Baad mein", "Pata nahi", "Bas aise hi", "Kya hua?"]),
     ]
+
+    private static let asked = ["Haan", "Nahi", "Ek min", "Pata nahi", "Shayad", "Kyu?"]
+    private static let told = ["Thik hai", "Accha", "Haan", "Sahi hai", "Okay", "Hmm"]
+    private static let sadHindi = ["Sorry yaar", "Main hu na", "Kya hua?", "Sab thik hoga", "Call karu?"]
+    private static let sadEnglish = ["I'm so sorry", "I'm here", "Want to talk?", "Can I call?", "Stay strong"]
 
     static func instant(for text: String?) -> [String]? {
         guard let text else { return unsure }          // a photo, sticker or voice message: the app can't see what is in it
@@ -67,11 +98,11 @@ enum Replies {
             return ["I won't share that", "Who is this?", "No"]
         }
         if isHindi(text) {
-            if isSad(text) { return ["Sorry yaar", "Main hu na", "Kya hua?"] }
+            if isSad(text) { return sadHindi }
             let asks = text.range(of: #"\?|\bkya\b"#, options: [.regularExpression, .caseInsensitive]) != nil
-            return first(ready) ?? first(hinglish) ?? (asks ? ["Haan", "Nahi", "Ek min"] : ["Thik hai", "Accha", "Haan"])
+            return first(ready) ?? first(hinglish) ?? (asks ? asked : told)
         }
-        if isSad(text) { return ["I'm so sorry", "I'm here", "Want to talk?"] }
+        if isSad(text) { return sadEnglish }
         if let r = first(ready) { return r }
         return text.contains("://") ? ["Will check 👍", "Thanks!", "Nice one"] : nil
     }
@@ -91,8 +122,38 @@ enum Replies {
             && has(#"\b(you|your|you've|get|won|earned|unlocked|congratulations|congrats|avail|redeem|claim)\b"#) && has(#"₹|\brs\.?\b|\binr\b|rupee|\d"#)
     }
 
+    /// The three to show: the first three of the list, until your favourites overtake them. No two with the
+    /// same meaning, and a question last.
+    static func pick(_ list: [String], favourites: Habits) -> [String] {
+        let first = Array(list.prefix(3)), ranked = favourites.order(list)
+        if Array(ranked.prefix(3)) == first { return first }
+        let some = varied(ranked)
+        return some.count < first.count ? Array(ranked.prefix(3)) : some
+    }
+
+    /// The ready-made reply that says the same as what you typed, whatever the capitals, emoji or spelling.
+    static func matching(_ typed: String) -> String? { typed.count > 30 ? nil : bySound[plain(typed)] }
+
+    private static let bySound: [String: String] = {
+        var out: [String: String] = [:]
+        // A reply without emoji wins, as that is what was typed.
+        for r in readyMade.sorted(by: { ($0.count, $0) < ($1.count, $1) }) where !plain(r).isEmpty && out[plain(r)] == nil { out[plain(r)] = r }
+        return out
+    }()
+
+    private static let spellings = [
+        "ok": "okay", "okk": "okay", "okayy": "okay", "k": "okay", "kk": "okay", "haa": "haan", "ha": "haan", "han": "haan", "hn": "haan", "hanji": "haan",
+        "nhi": "nahi", "nahin": "nahi", "nai": "nahi", "ni": "nahi", "theek": "thik", "thk": "thik", "tik": "thik", "h": "hai", "he": "hai", "acha": "accha", "achha": "accha", "achaa": "accha",
+        "yess": "yes", "ys": "yes", "yea": "yeah", "yep": "yeah", "yup": "yeah", "noo": "no", "thanku": "thank you", "thankyou": "thank you", "thnx": "thanks", "thx": "thanks",
+        "kch": "kuch", "u": "you", "minute": "min", "mai": "mein", "me": "mein", "badiya": "badhiya", "hm": "hmm", "hmmm": "hmm", "gud": "good", "nyt": "night",
+    ]
+    private static func plain(_ s: String) -> String {
+        s.lowercased().replacingOccurrences(of: "[’']", with: "", options: .regularExpression).split { !$0.isLetter && !$0.isNumber }
+            .map { spellings[String($0)] ?? String($0) }.joined(separator: " ")
+    }
+
     private static let readyMade: Set<String> = {
-        var all = Set(usual + unsure + remark.replies + ["Haan", "Nahi", "Ek min", "Thik hai", "Accha", "Sure", "Thank you", "Yes"])
+        var all = Set(usual + unsure + remark.replies + asked + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
         for r in ready + hinglish { all.formUnion(r.1) }
         for k in kinds { all.formUnion(k.replies) }
         return all
@@ -126,21 +187,21 @@ enum Replies {
 
     /// The kinds the Mac's model sorts a message into, and the replies written for each.
     static let kinds: [(name: String, replies: [String])] = [
-        ("yes or no question", ["Yes", "No", "Not sure"]),
-        ("question about a time, place or fact", ["Let me check", "Not sure"]),
-        ("choice between options", ["You pick", "Either is fine"]),
-        ("asks for a favour", ["Sure", "Can't, sorry", "When?"]),
-        ("invitation or plan", ["I'm in", "Can't, sorry", "What time?"]),
-        ("good news", ["Congrats!", "Nice!", "Party?"]),
-        ("sad or bad news", ["Oh no", "So sorry", "What happened?"]),
-        ("angry or upset with me", ["Sorry", "My bad", "What happened?"]),
-        ("teasing or joking", ["Haha", "Okay okay", "So mean"]),
-        ("compliment", ["Thank you!", "Thanks 😊", "You too"]),
-        ("information or update", ["Okay", "Got it", "I see"]),
-        ("small talk", ["Haha", "True", "I see"]),
+        ("yes or no question", ["Yes", "No", "Not sure", "Yeah", "Nope", "Not yet", "Maybe"]),
+        ("question about a time, place or fact", ["Let me check", "Not sure", "No idea", "Will tell you"]),
+        ("choice between options", ["You pick", "Either is fine", "Anything works", "Up to you"]),
+        ("asks for a favour", ["Sure", "Can't, sorry", "When?", "Okay", "Will do", "In a bit"]),
+        ("invitation or plan", ["I'm in", "Can't, sorry", "What time?", "Let's do it", "Maybe", "Sounds good"]),
+        ("good news", ["Congrats!", "Nice!", "Party?", "Wow", "So happy for you", "Great news"]),
+        ("sad or bad news", ["Oh no", "So sorry", "What happened?", "That's sad", "Take care"]),
+        ("angry or upset with me", ["Sorry", "My bad", "What happened?", "Didn't mean to", "Won't happen again"]),
+        ("teasing or joking", ["Haha", "Okay okay", "So mean", "Lol", "Whatever", "Very funny"]),
+        ("compliment", ["Thank you!", "Thanks 😊", "You too", "Haha thanks", "Aww"]),
+        ("information or update", ["Okay", "Got it", "I see", "Cool", "Alright", "Noted"]),
+        ("small talk", ["Haha", "True", "I see", "Yeah", "Same", "Right"]),
     ]
     /// "Good, but only for some people": an opinion about a thing. Spotted by its words, as the model takes "good" for good news.
-    static let remark = (name: "remark", replies: ["True", "Yeah", "I see"])
+    static let remark = (name: "remark", replies: ["True", "Yeah", "I see", "Right", "I agree", "Fair"])
     /// When it isn't clear what the message is.
     static let unsure = ["Okay", "I see"]
 

@@ -42,6 +42,9 @@ Up to three short answers to the newest message. A tap puts one in the message b
 or change. They come from a built-in list and from Apple's on-device model, so **your chats aren't
 sent anywhere to make them**.
 
+**They get closer to what you'd say.** Each kind of message has more replies than fit on the bar. The
+ones you tap, or type yourself, move to the front: send "gn" a few times and "Gn" is offered at night.
+
 ### Words as you type
 
 ![Fix on the left, three word suggestions in the middle, Send on the right](docs/writing.png)
@@ -50,8 +53,7 @@ macOS suggests the next word, or finishes the one you're typing. If your spellin
 also looks for words that sound the same, so "nolej" offers "knowledge".
 
 **Hinglish is welcome.** "yaar" isn't "corrected" to "year", and typing "paun" offers "paunga".
-**It learns your words.** Names and words you use often come up as you type, and replies you tap
-often move to the front.
+**It learns your words.** Names and words you use often come up as you type.
 
 **Tap Send** to send. **Hold it** to schedule the message, as in WhatsApp.
 
@@ -161,8 +163,8 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 - The app itself goes online only for Fix with a Groq key. It has no analytics and no account.
 - It doesn't save your messages. It reads what WhatsApp shows on screen, in memory only.
 - **It does save the words you use**, so it can suggest them: single words from messages you send, in
-  alphabetical order with a count. No sentences, chats, numbers, links or times. Only ready-made
-  replies are counted. The file is `~/Library/Application Support/WhatsAppTouchBar/habits.json`. To make it
+  alphabetical order with a count. No sentences, chats, numbers, links or times. A short reply is
+  counted only if it matches one on the built-in list. The file is `~/Library/Application Support/WhatsAppTouchBar/habits.json`. To make it
   forget, quit WhatsApp and delete that file.
 - It looks at the newest few messages in the open chat, not your whole history.
 - While WhatsApp is in front, a key press tells it to look again. It ignores which key it was.

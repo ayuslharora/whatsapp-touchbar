@@ -9,6 +9,7 @@ final class Habits {
     struct Word: Codable { var shown: String, count: Int }
     private struct Saved: Codable { var words: [String: Word] = [:], replies: [String: Int] = [:] }
     private var saved = Saved()
+    private var justTapped: String?
     private let file: URL?
     private static let most = 2000
 
@@ -69,7 +70,18 @@ final class Habits {
     func tapped(_ reply: String) {
         guard Replies.isReadyMade(reply) else { return }
         saved.replies[reply, default: 0] += 1
+        // Halved now and then, so that a new favourite can overtake an old one.
+        if saved.replies[reply, default: 0] > 60 { saved.replies = saved.replies.compactMapValues { $0 > 1 ? $0 / 2 : nil } }
+        justTapped = reply
         save()
+    }
+
+    /// A message you sent. When it says the same as a ready-made reply, that reply is counted; anything else is
+    /// forgotten here. A reply you tapped was already counted.
+    func sent(_ message: String) {
+        defer { justTapped = nil }
+        guard let reply = Replies.matching(message), justTapped.flatMap(Replies.matching) != reply else { return }
+        tapped(reply)
     }
 
     /// The same replies, your favourites first. One must lead by 3 taps to move, so the buttons don't jump about.

@@ -266,6 +266,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         if readOnly { draft = ""; fixed = nil; choosing = false; thinking = false; ideasFor = nil; layOut(); return }
         draft = now.draft ?? ""
         if now.draft != nil, let text = sent.see(draft: draft, newest: now.recent.last) {
+            Habits.shared.sent(text)
             DispatchQueue.global(qos: .utility).async {
                 let words = Habits.words(in: text)
                 DispatchQueue.main.async { Habits.shared.used(words) }
@@ -357,7 +358,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         guard key != ideasFor else { return }
         ideasFor = key
         thinking = false
-        func show(_ r: [String]) { ideas = Habits.shared.order(r); label(ideaKeys, ideas) }
+        func show(_ r: [String]) { ideas = Replies.pick(r, favourites: .shared); label(ideaKeys, ideas) }
         guard let last, !last.mine, !last.deleted, !last.isNote else { show(Bar.usual); return }
         if let r = Replies.instant(for: last.text) { show(r); return }
         show([])
@@ -490,7 +491,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "replies":
             thinking = true; label(ideaKeys, [])
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
-                thinking = false; ideas = Replies.instant(for: "happy birthday")!; label(ideaKeys, ideas); layOut()
+                thinking = false; ideas = Array(Replies.instant(for: "happy birthday")!.prefix(3)); label(ideaKeys, ideas); layOut()
             }
         case "readonly": readOnly = true
         case "muting": readOnly = true; panel = .muting
@@ -512,7 +513,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "reading": readOnly = true; read.show("Stop", "stop.fill", on: true)
         case "deleting": question = .init(forEveryone: true)
         case "ringing": ring("Asha Rao, voice call")
-        default: ideas = Replies.instant(for: "happy birthday")!; label(ideaKeys, ideas)
+        default: ideas = Array(Replies.instant(for: "happy birthday")!.prefix(3)); label(ideaKeys, ideas)
         }
         layOut()
     }
