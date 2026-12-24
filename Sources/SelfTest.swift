@@ -66,6 +66,10 @@ func selfTest() -> Never {
     for text in ["mujhe finally job mil gayi", "arre job mil gayi!", "maine kaam khatam kar liya", "kal wali class cancel ho gayi"] { check("telling: \(text)", Replies.isTelling(text), true); check("model: \(text)", Replies.instant(for: text), nil) }
     for text in ["job mil gayi?", "job mil gayi kya", "tujhe kab mili", "notes bhej de", "kal milte hai", "khana kha liya"] { check("not telling: \(text)", Replies.isTelling(text), false) }
     check("good news in Hinglish", Replies.inHinglish("good news", "job mil gayi!").first, "Congrats yaar!")
+    for text in ["jagah tu decide kar le", "tu hi bata", "jo tujhe thik lage", "time tum choose karo"] { check("yours to choose: \(text)", Replies.instant(for: text)?.first, "Thik hai") }
+    for text in ["mai decide kar lunga", "tu bata de sir ko"] { check("not yours to choose: \(text)", Replies.instant(for: text)?.contains("Tu hi bata") ?? false, false) }
+    check("you decide", Replies.instant(for: "you decide")?.first, "Okay")
+    check("this or that", Replies.instant(for: "chai ya coffee")?.first, "Kuch bhi chalega")
     check("money sent", Replies.instant(for: "paise bhej diye")?.first, "Thanks yaar")
     check("lost", Replies.instant(for: "mera bag kho gaya")?.first, "Arre yaar")
     check("small talk is plain", Replies.kinds.first { $0.name == "small talk" }?.replies.first, "Okay")

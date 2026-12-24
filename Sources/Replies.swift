@@ -7,6 +7,7 @@ enum Replies {
     static let usual = ["Yes", "No", "I see"]
 
     private static let ready: [(String, [String])] = [
+        (#"^\W*(?!ha+n?\b|yes\b|\w+ (ya )?na\b)(\w+ ){0,3}\w{3,} ya (phir |fir )?(?!na\b|nahi\b|bro\b|bhai\b)\w{3,}( \w+){0,2}\W*$"#, ["Kuch bhi chalega", "Tu bata", "Dono"]),
         (#"^\s*\?+\s*$"#, ["What happened?", "Sorry, was busy", "Tell me"]),
         (#"^\W*(reached|home|got home)( (yet|home|safely))?\W*\?"#, ["Yes", "Almost there", "Not yet"]),
         (#"\bwhere (have|had|did) (you|u) reach|\b(when|what time) (will|are|r|do) (you|u) (reach|com|leav|get)"#, ["Almost there", "Soon", "Will tell you", "On my way", "In a bit"]),
@@ -42,6 +43,7 @@ enum Replies {
         (#"^\W*(guess what|you know what|bro listen|listen)\b\W*$"#, ["Tell me", "What?"]),
         (#"^\W*why\W*$"#, ["Nothing", "Just like that", "Will tell you", "No reason"]),
         (#"^\W*(exactly|true|right|same|agreed|i know|ikr|facts|yeah|yep|yup)\W*$"#, ["Yeah", "👍", "Haha", "Right", "Okay"]),
+        (#"^\W*((so|ok|okay|bro|no) )?(you|u) (can |should )?(decide|choose|pick|tell|say)\b(?! (me|him|her|them)\b)|\b(up to|upto) (you|u)\b|\byour (choice|call|wish)\b"#, ["Okay", "Anything works", "You pick", "Let me think", "Sure"]),
         (#"\bhow (are|r) (you|u)\b|\bhow'?s it going\b"#, ["I'm good", "Not bad", "You?", "All good", "Doing well", "Fine"]),
         (#"\bwyd\b|\bwhat (are|r) (you|u) (doing|up to)\b"#, ["Nothing much", "Bit busy", "You?", "Nothing", "Working", "Just chilling"]),
         (#"\bwhere (are|r) (you|u)\b"#, ["On my way", "Almost there", "At home", "Outside", "In class", "At work"]),
@@ -79,6 +81,8 @@ enum Replies {
         (#"\bpais[ae]\b|udha+r"#, ["Jaldi", "Thoda ruk", "Kitne the?", "Kal pakka", "Thik hai", "Haan"]),
         (#"nah?i? (aa|ho|kar|ja|chal)\w* ?(pa\w*|sak\w*)?|nah?i aa"#, ["Thik hai", "Koi na", "Kya hua?", "Koi baat nahi", "Accha", "Arre yaar"]),
         (#"kitne baje|\bkab\b"#, ["Ek min", "Abhi pata nahi", "Tu bata", "Thodi der mein", "Kal", "Jaldi"]),
+        (#"\b(kaha+n?|kidhar) (\w+ )?(mil|chal|ja+n|jay|jaye|khel|bait|kha)\w*"#, ["Tu bata", "Kahi bhi", "Dekhte hai", "Pata nahi"]),
+        (#"\bkya (plan|scene|program)\b|\bplan kya\b"#, ["Kuch nahi", "Tu bata", "Dekhte hai", "Kuch khaas nahi"]),
         (#"\bkaha+n?\b|kidhar"#, ["Ghar pe", "Raaste mein", "Tu kaha hai?", "Bahar", "Class mein", "Bas aa gaye"]),
         (#"pah?unch"#, ["Haan", "Abhi nahi", "Thodi der mein", "Bas pahunch gaye", "Nahi"]),
         (#"\bchalte\b|^\W*(\w+ )?chal\b.*\bhai\b|aa rah|aa?yeg|aaeg|chaleg|\bchaln?[ae]\b|\bmilte\b|\bmilna\b|\bmileg"#, ["Haan", "Nahi", "Kab?", "Pakka", "Dekhte hai", "Chalo"]),
@@ -92,6 +96,9 @@ enum Replies {
 
     /// Hinglish statements known by their words.
     private static let said: [(String, [String])] = [
+        // Leaves the choice to you, which "Ek min" doesn't answer.
+        (#"^(?!\W*(\w+ )?(mai|main|mein|maine|hum|wo|woh|usne)\b)(?!.*\b(bata|bol) ?de\b).*(\b(decide|choose|select|final|finali[sz]e|pick) ?(kar|kr|karo|karle|karlo|karna|kariyo|bata)|\b(tu|tum|aap) (hi |khud )?(bata|decide|choose|pick|dekh le)\b|\b(jo|jaha+n?|jab|jaisa) (tu|tum|tera|tujhe|aap)\b|\b(teri|tumhari) (marzi|choice)\b)"#,
+         ["Thik hai", "Tu hi bata", "Kuch bhi chalega", "Soch ke batata hu", "Okay", "Dekhte hai"]),
         (#"^(?!.*\?).*\b(mera|meri|mere) (birthday|bday|b'?day|janam ?din)\b"#, ["Happy birthday!", "Party kab?", "Party chahiye", "Wah"]),
         (#"^(?!.*(\?|\bkya\b)).*\bresults? (aa|a+ya)"#, ["Kaisa raha?", "Kitne aaye?", "Party kab?", "Bata bata"]),
         (#"^(?!.*(\?|\bkya\b)).*\b(kho|toot|tut|chori|gum) ?(ho )?(gay?a|gya|gayi|gyi|gaye)\b"#, bad),
