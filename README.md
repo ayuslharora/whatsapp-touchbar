@@ -121,7 +121,7 @@ brew install ayuslharora/tap/whatsapp-touchbar && brew services start whatsapp-t
 
 **2. Open WhatsApp.** The app opens with it, now and every time.
 
-**3. Allow it** in **System Settings → Privacy & Security → Accessibility → WhatsAppTouchBar**. It
+**3. Allow it** in **System Settings → Privacy & Security → Accessibility → WhatsApp Touch Bar**. It
 uses this to read the open chat and to press WhatsApp's buttons for you.
 
 `brew services` only tells macOS to open the app when WhatsApp opens. Nothing runs while WhatsApp is

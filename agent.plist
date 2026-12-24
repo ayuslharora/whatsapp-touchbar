@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>dev.local.WhatsAppTouchBar.opener</string>
-  <key>ProgramArguments</key><array><string>@HOME@/Applications/WhatsAppTouchBar.app/Contents/MacOS/WhatsAppTouchBar</string></array>
+  <key>ProgramArguments</key><array><string>@HOME@/Applications/WhatsApp Touch Bar.app/Contents/MacOS/WhatsAppTouchBar</string></array>
   <!-- WhatsApp writes here once, about 3 seconds after it opens. macOS does the watching. -->
   <key>WatchPaths</key><array><string>@HOME@/Library/Containers/net.whatsapp.WhatsApp/Data/Library/Application Support/lifecycle</string></array>
   <key>RunAtLoad</key><true/>

@@ -379,7 +379,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     /// Everything but answering a call needs WhatsApp in front, so nothing is typed or pressed behind your back.
     private func allowed(behind: Bool = false) -> Bool {
         guard behind || WhatsApp.isFront else { return false }
-        guard AXIsProcessTrusted() else { say("Allow WhatsAppTouchBar in System Settings › Accessibility"); return false }
+        guard AXIsProcessTrusted() else { say("Allow WhatsApp Touch Bar in System Settings › Accessibility"); return false }
         return true
     }
 
