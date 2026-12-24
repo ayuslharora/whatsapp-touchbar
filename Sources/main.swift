@@ -10,6 +10,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var keys: Any?
     private var timer: Timer?
     private var callTimer: Timer?, checkingCall = false
+    private let settings = Settings()
+
+    /// Opened by you, from Spotlight or the Apps view, and not by macOS along with WhatsApp.
+    static let byHand = ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"]?.hasPrefix("application.") ?? false
+    static let showSettings = Notification.Name("dev.local.WhatsAppTouchBar.settings")
+
+    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { settings.show(); return false }
 
     func applicationDidFinishLaunching(_ note: Notification) {
         guard Presenter.isAvailable else { NSApp.terminate(nil); return }
@@ -20,6 +27,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { NSApp.terminate(nil) }
             return
         }
+        DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettings, object: nil, queue: .main) { [weak self] _ in self?.settings.show() }
+        if AppDelegate.byHand { settings.show() }
+        let c = NSWorkspace.shared.notificationCenter
+        guard WhatsApp.app != nil else {            // only the window for now; the rest follows when WhatsApp opens
+            guard AppDelegate.byHand else { NSApp.terminate(nil); return }
+            settings.onClose = { if WhatsApp.app == nil { NSApp.terminate(nil) } }
+            c.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] n in
+                let new = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                if new?.bundleIdentifier == WhatsApp.id { self?.start() }
+            }
+            return
+        }
+        start()
+    }
+
+    private func start() {
+        guard timer == nil else { return }
         let c = NSWorkspace.shared.notificationCenter
         c.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in
             let gone = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
@@ -159,9 +183,12 @@ if CommandLine.arguments.contains("--wait-readonly") {         // waits for a ch
 }
 if CommandLine.arguments.contains("--selftest") { selfTest() }
 if !CommandLine.arguments.contains("--preview") {
-    guard WhatsApp.app != nil else { exit(0) }
+    guard WhatsApp.app != nil || AppDelegate.byHand else { exit(0) }
     let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-    if others.contains(where: { $0.processIdentifier != getpid() }) { exit(0) }
+    if others.contains(where: { $0.processIdentifier != getpid() }) {
+        if AppDelegate.byHand { DistributedNotificationCenter.default().postNotificationName(AppDelegate.showSettings, object: nil, deliverImmediately: true) }
+        exit(0)
+    }
 }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)

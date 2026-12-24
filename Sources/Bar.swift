@@ -30,7 +30,7 @@ final class Pill: NSButton {
     }
 }
 
-/// Message box empty: delete · three reply ideas.
+/// Message box empty: delete · three reply ideas · AI, if switched on.
 /// Writing: Fix · three words · Send.   After Fix: the styles.   After a rewrite: Undo · Change it · Send.
 /// Where only admins can write: Read aloud · Short version · Mute.
 /// While WhatsApp asks who to delete a message for: For me · For everyone · Cancel.
@@ -88,6 +88,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private var working = false                     // Claude is busy
     private var noticeWork: DispatchWorkItem?
     private var ideas: [String] = Bar.usual, ideasFor: String?
+    private var sources: [SmartReplies.Source] = [], chose = false      // empty unless you asked for AI replies
+    private var ask: Pill!, chat: [Message] = []
     private var words: [String] = [], wordsFor = ""
     private var mode = Mode.empty
     static let usual = Replies.usual
@@ -109,9 +111,15 @@ final class Bar: NSObject, NSTouchBarDelegate {
             r.widthAnchor.constraint(equalToConstant: width).isActive = true
             return r
         }
-        ideaKeys = (0..<3).map { i in Pill("") { [unowned self] in if ideas.indices.contains(i) { let r = ideas[i]; put(r); Habits.shared.tapped(r) } } }
+        ideaKeys = (0..<3).map { i in Pill("") { [unowned self] in if ideas.indices.contains(i) { take(i) } } }
         wordKeys = (0..<3).map { i in Pill("") { [unowned self] in if words.indices.contains(i) { accept(words[i]) } } }
-        views["ideas"] = row(ideaKeys, width: 570)
+        ask = Pill("AI", symbol: "cloud.fill", width: 68) { [unowned self] in askGroq() }
+        ask.setAccessibilityLabel("AI replies from Groq")
+        ask.isHidden = true
+        let three = NSStackView(views: ideaKeys); three.spacing = 8; three.distribution = .fillEqually
+        let ideasRow = NSStackView(views: [three, ask]); ideasRow.spacing = 8; ideasRow.distribution = .fill
+        ideasRow.widthAnchor.constraint(equalToConstant: 570).isActive = true
+        views["ideas"] = ideasRow
         views["words"] = row(wordKeys, width: 430)
 
         views["delete"] = Pill("", symbol: "trash.fill", quiet: true, width: 44) { [unowned self] in
@@ -267,6 +275,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         draft = now.draft ?? ""
         if now.draft != nil, let text = sent.see(draft: draft, newest: now.recent.last) {
             Habits.shared.sent(text)
+            if !sources.isEmpty, !chose { chose = true; Habits.shared.count(.own) }
             DispatchQueue.global(qos: .utility).async {
                 let words = Habits.words(in: text)
                 DispatchQueue.main.async { Habits.shared.used(words) }
@@ -354,8 +363,11 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private func suggestReplies(_ recent: [Message]) {
         let last = recent.last
         let key = last.map { $0.mine ? "" : $0.label } ?? ""
+        // The button for AI replies is there only if you switched it on, and only where they may be asked for.
+        let may = SmartReplies.isOn && (last.map(SmartReplies.suits) ?? false)
+        defer { ask.isHidden = !may || !sources.isEmpty; chat = recent }
         guard key != ideasFor else { return }
-        ideasFor = key
+        ideasFor = key; sources = []; chose = false
         thinking = false
         func show(_ r: [String]) { ideas = Replies.pick(r, favourites: .shared); label(ideaKeys, ideas) }
         guard let last, !last.mine, !last.deleted, !last.isNote else { show(Bar.usual); return }
@@ -367,6 +379,26 @@ final class Bar: NSObject, NSTouchBarDelegate {
             guard let self, self.ideasFor == key else { return }
             self.thinking = false
             show(r)
+            self.layOut()
+        }
+    }
+
+    /// The AI button. This is the only place that sends messages from a chat to Groq.
+    private func askGroq() {
+        guard allowed(), !thinking, let key = ideasFor, SmartReplies.isOn, let last = chat.last, last.label == key, SmartReplies.suits(last) else { return }
+        let recent = chat
+        thinking = true
+        layOut()
+        Task { @MainActor [weak self] in
+            let found = await SmartReplies.make(recent)
+            guard let self, self.ideasFor == key else { return }       // a newer message came
+            self.thinking = false
+            guard let found else { self.say(Groq.saved.isEmpty ? "Add a Groq key first: open WhatsApp Touch Bar" : "Groq didn't answer. Try again later"); return }
+            self.ideas = found.map(\.text); self.sources = found.map(\.source)
+            self.label(self.ideaKeys, self.ideas)
+            self.ask.isHidden = true
+            Habits.shared.count(.listShown, found.filter { $0.source == .list }.count)
+            Habits.shared.count(.groqShown, found.filter { $0.source == .groq }.count)
             self.layOut()
         }
     }
@@ -390,6 +422,14 @@ final class Bar: NSObject, NSTouchBarDelegate {
     }
 
     private func choose(_ ids: [String], in menu: String, fail: String) { run { WhatsApp.choose(ids, in: menu) ? nil : fail } }
+
+    private func take(_ i: Int) {
+        let reply = ideas[i]
+        put(reply)
+        guard sources.indices.contains(i) else { Habits.shared.tapped(reply); return }
+        if sources[i] == .list { Habits.shared.tapped(Replies.matching(reply) ?? reply) }
+        if !chose { chose = true; Habits.shared.count(sources[i] == .list ? .listTaken : .groqTaken) }
+    }
 
     /// A reply idea goes in the message box, for you to send or change.
     private func put(_ text: String) { run { WhatsApp.replaceDraft(with: text) ? nil : "Open a chat first" } }
@@ -493,6 +533,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
                 thinking = false; ideas = Array(Replies.instant(for: "happy birthday")!.prefix(3)); label(ideaKeys, ideas); layOut()
             }
+        case "ask": ask.isHidden = false; ideas = ["Thik hai", "Tu hi bata", "Kuch bhi chalega"]; label(ideaKeys, ideas)
         case "readonly": readOnly = true
         case "muting": readOnly = true; panel = .muting
         case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"

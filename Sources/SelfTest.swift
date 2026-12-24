@@ -192,6 +192,29 @@ func selfTest() -> Never {
     check("short line untouched", Magic.fit(NSAttributedString(string: "hello", attributes: font), in: 600).string, "hello")
     for (text, kind) in [("Good. Although it is for a few people", "remark"), ("Good idea", "remark"), ("i got the job!!", "good news"), ("it's a girl!", "good news"),
                          ("They sent the file", "information or update")] { check("news? \(text)", Replies.settle("good news", text), kind) }
+    let friend = Message("message, kal ka plan?, 9:30 PM, Received from Asha")
+    check("one-to-one", friend.isPrivate, true)
+    for l in ["message from Ravi, hi all, 21:30, Received in Friends", "message, hi, 21:30, Received in Friends", "Your message, hi, 9:30 PM, Sent to Asha, Read", "Messages are encrypted", "Replying to Asha.\nMessage from Ravi Rao, hi, 9:30 PM, Received in Friends 9.",
+              "message, he said 9:30 PM, Received from Asha, 21:30, Received in Friends"] { check("not one-to-one: \(l)", Message(l).isPrivate, false) }
+    check("suits Groq", SmartReplies.suits(friend), true)
+    for t in ["my password is blue42", "the OTP is 4821", "Flat 50% off, shop now"] { check("stays on the Mac: \(t)", SmartReplies.suits(Message("message, \(t), 9:30 PM, Received from Asha")), false) }
+    check("veil", SmartReplies.veil("see https://a.co/b or mail me@x.com, call +91 98765 43210, room 204"), "see (link) or mail (address) call (number), room 204")
+    check("veil a secret", SmartReplies.veil("my cvv is 123"), "(private)")
+    check("no names sent", SmartReplies.script([Message("Your message, hello, 9:30 PM, Sent to Asha, Read"), friend]), "Me: hello\nFriend: kal ka plan?")
+    let read = SmartReplies.read(#"{"pick":["tu bata","Not on the list"],"write":["ghar pe milte hai","at 7 pm"]}"#, chat: [friend])
+    check("only from the list", read?.picks, ["Tu bata"]); check("no made-up time", read?.own, ["Ghar pe milte hai"])
+    check("writes like you", SmartReplies.read(#"{"pick":["Okay"]}"#, chat: [Message("Your message, hello, 9:30 PM, Sent to Asha, Read"), friend])?.picks, ["okay"])
+    check("bad answer", SmartReplies.read("sorry", chat: [friend])?.picks, nil)
+    check("two and one", SmartReplies.mix(["A", "B"], ["C", "D"], listLeads: true).map(\.source), [.list, .groq, .list])
+    check("one and two", SmartReplies.mix(["A", "B"], ["C", "D"], listLeads: false).map(\.source), [.groq, .list, .groq])
+    check("said twice", SmartReplies.mix(["Okay"], ["okay!", "sure"], listLeads: true).map(\.text), ["Okay", "sure"])
+    check("much the same", SmartReplies.mix(["No", "When?"], ["Nope", "What time?"], listLeads: true).map(\.text), ["No", "When?"])
+    check("list is ready-made", SmartReplies.list.allSatisfy(Replies.isReadyMade), true)
+    check("add keys", Groq.edit("# mine\none\n", add: ["one", "two"]), "# mine\none\ntwo\n")
+    check("remove a key", Groq.edit("# mine\none\ntwo\n", remove: "one"), "# mine\ntwo\n")
+    check("pasted keys", Settings.keys(in: "gsk_aaaaaaaaaaaaaaaaaaaa, gsk_bbbbbbbbbbbbbbbbbbbb\nhello"), ["gsk_aaaaaaaaaaaaaaaaaaaa", "gsk_bbbbbbbbbbbbbbbbbbbb"])
+    let tally = Habits(nil); tally.count(.listShown, 2); tally.count(.listShown)
+    check("tally", tally.counted(.listShown), 3)
     check("several keys", Groq.keys(in: "# mine\n one \n\ntwo\none\n"), ["one", "two"])
     check("key used up", Groq.rest(status: 429, retryAfter: "7"), 7)
     check("server trouble", Groq.rest(status: 500, retryAfter: nil), nil)

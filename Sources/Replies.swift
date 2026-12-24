@@ -204,7 +204,7 @@ enum Replies {
     }
 
     private static let readyMade: Set<String> = {
-        var all = Set(usual + unsure + aboutYou + plain + remark.replies + asked + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
+        var all = Set(SmartReplies.list + usual + unsure + aboutYou + plain + remark.replies + asked + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
         for k in kinds { all.formUnion(inHinglish(k.name, "tu")) }
         for r in ready + hinglish + said { all.formUnion(r.1) }
         for k in kinds { all.formUnion(k.replies) }

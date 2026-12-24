@@ -7,7 +7,7 @@ final class Habits {
         .appendingPathComponent("WhatsAppTouchBar/habits.json"))
 
     struct Word: Codable { var shown: String, count: Int }
-    private struct Saved: Codable { var words: [String: Word] = [:], replies: [String: Int] = [:] }
+    private struct Saved: Codable { var words: [String: Word] = [:], replies: [String: Int] = [:], choices: [String: Int]? }
     private var saved = Saved()
     private var justTapped: String?
     private let file: URL?
@@ -83,6 +83,16 @@ final class Habits {
         guard let reply = Replies.matching(message), justTapped.flatMap(Replies.matching) != reply else { return }
         tapped(reply)
     }
+
+    // MARK: the list against Groq. Only counts, never a message or a reply.
+
+    enum Choice: String { case listShown, listTaken, groqShown, groqTaken, own }
+    func count(_ c: Choice, _ n: Int = 1) {
+        guard n > 0 else { return }
+        saved.choices = (saved.choices ?? [:]).merging([c.rawValue: n], uniquingKeysWith: +)
+        save()
+    }
+    func counted(_ c: Choice) -> Int { saved.choices?[c.rawValue] ?? 0 }
 
     /// The same replies, your favourites first. One must lead by 3 taps to move, so the buttons don't jump about.
     func order(_ replies: [String]) -> [String] {

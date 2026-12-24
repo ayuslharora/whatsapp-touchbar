@@ -42,6 +42,11 @@ Up to three short answers to the newest message. A tap puts one in the message b
 or change. They come from a built-in list and from Apple's on-device model, so **your chats aren't
 sent anywhere to make them**.
 
+**An AI button, if you want one.** Open WhatsApp Touch Bar from Spotlight, add a free
+[Groq](https://console.groq.com/keys) key and turn on the switch. One-to-one chats then get an **AI** button beside the replies. Tap it, and an
+open model picks from a list of common replies and writes some of its own, usually in about half a second.
+The window counts which kind you choose. Nothing is sent until you tap. [What is sent](#privacy)
+
 **They get closer to what you'd say.** Each kind of message has more replies than fit on the bar. The
 ones you tap, or type yourself, move to the front: send "gn" a few times and "Gn" is offered at night.
 
@@ -72,9 +77,10 @@ can we meet tomorrow // say sorry for the late reply
 Nothing is sent until you tap Send, and **Undo** brings your draft back. Fix uses Claude Haiku
 through [Claude Code](https://claude.com/claude-code). It's the only feature that needs it.
 
-For a much faster Fix, put a free [Groq](https://console.groq.com/keys) key in `~/.config/groq/key`. Fix then
-asks gpt-oss-120b on Groq first, and Claude only if that fails. The file can hold several keys, one per line: if one is
-over its limit or stops working, the next is tried.
+For a much faster Fix, add a free [Groq](https://console.groq.com/keys) key: open WhatsApp Touch Bar from Spotlight and paste it. Fix then
+asks gpt-oss-120b on Groq first, and Claude only if that fails. You can add several keys: if one is
+over its limit or stops working, the next is tried. Groq sets limits per account, so keys from the same account
+may not add more. They are kept in `~/.config/groq/key`, one per line, which only you can read.
 
 ### Calls
 
@@ -157,14 +163,15 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 | What | Where it goes |
 |---|---|
 | Suggested replies, words, summaries | Stay on your Mac |
+| **The AI button** (off at first) | **The last 6 messages of the open one-to-one chat go to Groq**, only when you tap it. The sender's name isn't added, but names inside a message are sent. Links, email addresses and numbers of 4 or more digits are taken out, and so are messages that mention passwords or codes. Groups are never sent |
 | **Fix** | **Your draft and your note go to Anthropic**, through your own Claude Code, only when you use Fix. **If you added a Groq key, they go to Groq**, and to Anthropic only if Groq fails. The rest of the chat is never included |
 | Read aloud | The Mac's own `say`. If you have a command at `~/.local/bin/speak`, it gets the text instead |
 
-- The app itself goes online only for Fix with a Groq key. It has no analytics and no account.
+- The app itself goes online only for Groq: for Fix, for replies when you tap AI, and to check your keys. It has no analytics and no account.
 - It doesn't save your messages. It reads what WhatsApp shows on screen, in memory only.
 - **It does save the words you use**, so it can suggest them: single words from messages you send, in
   alphabetical order with a count. No sentences, chats, numbers, links or times. A short reply is
-  counted only if it matches one on the built-in list. The file is `~/Library/Application Support/WhatsAppTouchBar/habits.json`. To make it
+  counted only if it matches one on the built-in list. With the AI button, it also counts how often you choose each kind. The file is `~/Library/Application Support/WhatsAppTouchBar/habits.json`. To make it
   forget, quit WhatsApp and delete that file.
 - It looks at the newest few messages in the open chat, not your whole history.
 - While WhatsApp is in front, a key press tells it to look again. It ignores which key it was.
