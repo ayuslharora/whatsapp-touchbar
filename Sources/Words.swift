@@ -15,32 +15,6 @@ enum Words {
     /// The unfinished word at the end ("" after a space).
     static func partial(_ text: String) -> String { String(text.reversed().prefix { !$0.isWhitespace }.reversed()) }
 
-    /// Where the cursor is in the draft.
-    struct Place: Equatable {
-        let before: String, after: String
-        init(before: String, after: String) { self.before = before; self.after = after }
-        /// `at` counts the way macOS does, in UTF-16.
-        init?(_ text: String, at: Int) {
-            let t = text as NSString
-            guard at >= 0, at <= t.length else { return nil }
-            self.init(before: t.substring(to: at), after: t.substring(from: at))
-        }
-
-        /// The rest of the word the cursor is in. Just before a word, that word is left alone.
-        private var tail: String { partial(before).isEmpty ? "" : String(after.prefix { $0.isLetter || $0 == "'" || $0 == "’" }) }
-        /// The draft up to the end of the word at the cursor.
-        var text: String { before + tail }
-
-        struct Swap: Equatable { let right: Int, back: Int, type: String }
-        /// The keys that put `word` in place of the one at the cursor: go right, delete back, type.
-        func swap(for word: String) -> Swap {
-            let head = partial(before), next = after.dropFirst(tail.count).first
-            let end = next == nil || next!.isLetter || next!.isNumber ? " " : ""
-            if tail.isEmpty, word.hasPrefix(head) { return Swap(right: 0, back: 0, type: word.dropFirst(head.count) + end) }
-            return Swap(right: tail.count, back: head.count + tail.count, type: word + end)
-        }
-    }
-
     static func suggest(for text: String, done: @escaping ([String]) -> Void) {
         let partial = partial(text), recent = String(text.suffix(200))
         guard !recent.isEmpty, partial.allSatisfy({ $0.isLetter || $0 == "'" || $0 == "’" }) else { done([]); return }

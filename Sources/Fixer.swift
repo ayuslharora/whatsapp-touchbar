@@ -16,6 +16,7 @@ enum Fixer {
 
         It must still sound like the user:
         - Keep lowercase as lowercase, including "i". Keep their punctuation style: no full stop at the end if they had none, no dashes or semicolons.
+        - A missing apostrophe is a mistake, not slang: dont is don't, im is i'm, cant is can't.
         - Keep slang and short forms (bro, yaar, na, msg, tmrw). Never shorten a word they wrote in full.
         - Hinglish stays Hinglish. Fix the English parts and leave the Hindi parts; translate only if the note asks.
         - Keep the order of ideas, the rough length and the emoji. Don't make it formal or fancy.
@@ -66,7 +67,30 @@ enum Fixer {
         }
         func isEmoji(_ c: Character) -> Bool { c.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0.value == 0xFE0F } }
         if !old.contains(where: isEmoji) { out.removeAll(where: isEmoji) }
-        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+        return apostrophes(in: out.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Words that lost their apostrophe. Left out are those that are more often a word of their own: were, well, id, shed.
+    private static let lost: [String: String] = {
+        var out: [String: String] = [:]
+        for w in ["don't", "can't", "won't", "didn't", "doesn't", "isn't", "aren't", "wasn't", "weren't", "hasn't", "haven't", "hadn't", "couldn't",
+                  "shouldn't", "wouldn't", "mustn't", "needn't", "ain't", "i'm", "i've", "i'll", "you're", "you've", "you'll", "you'd", "we've", "they're",
+                  "they've", "they'll", "they'd", "he's", "she's", "it's", "it'll", "that's", "there's", "here's", "what's", "where's", "who's", "how's", "let's",
+                  "everyone's", "y'all"] { out[w.replacingOccurrences(of: "'", with: "")] = w }
+        return out
+    }()
+
+    /// Puts back the apostrophes a model leaves out. Not in words that are also right without one.
+    static func apostrophes(in text: String) -> String {
+        let either: Set<String> = ["its", "ill", "lets"]
+        let sure = lost.filter { !either.contains($0.key) }
+        var out = text
+        for m in (try? NSRegularExpression(pattern: #"(?<![\w@#/.'’-])[A-Za-z]+(?![\w@/'’-]|\.\w)"#))?.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() ?? [] {
+            guard let at = Range(m.range, in: out), let right = sure[out[at].lowercased()] else { continue }
+            let word = out[at]
+            out.replaceSubrange(at, with: word.count > 1 && word == word.uppercased() ? right.uppercased() : word.first!.isUppercase ? right.prefix(1).uppercased() + right.dropFirst() : right)
+        }
+        return out
     }
 
     /// Nil if Claude Code is missing, signed out, or too slow.

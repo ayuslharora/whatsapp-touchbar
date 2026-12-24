@@ -114,6 +114,8 @@ func selfTest() -> Never {
     check("not learned yet", habits.finishing("kor"), [])
     habits.used(["Koramangala"])
     check("learned", habits.finishing("kor"), ["Koramangala"])
+    for (text, right) in [("i dont know, im sure he cant", "i don't know, i'm sure he can't"), ("Dont. DONT", "Don't. DON'T"), ("its cover, i feel ill", "its cover, i feel ill"),
+                          ("see im.com/dont or @thats", "see im.com/dont or @thats"), ("i don't", "i don't")] { check("fix: \(text)", Fixer.apostrophes(in: text), right) }
     check("what is learned", Habits.words(in: "Bro bro, my definatly code is 4821 at https://a.co/b, OK"), ["Bro", "code"])
     for _ in 0..<2 { habits.tapped("No") }
     check("replies stay put", habits.order(["Yes", "No", "Not sure"]), ["Yes", "No", "Not sure"])
@@ -159,15 +161,6 @@ func selfTest() -> Never {
     check("short line untouched", Magic.fit(NSAttributedString(string: "hello", attributes: font), in: 600).string, "hello")
     for (text, kind) in [("Good. Although it is for a few people", "remark"), ("Good idea", "remark"), ("i got the job!!", "good news"), ("it's a girl!", "good news"),
                          ("They sent the file", "information or update")] { check("news? \(text)", Replies.settle("good news", text), kind) }
-    func place(_ text: String) -> Words.Place { let p = text.components(separatedBy: "|"); return Words.Place(before: p[0], after: p[1]) }
-    check("cursor at the end", place("see you tom|").swap(for: "tomorrow"), .init(right: 0, back: 0, type: "orrow "))
-    check("cursor after a word", place("see you tomorow| at 5").swap(for: "tomorrow"), .init(right: 0, back: 7, type: "tomorrow"))
-    check("cursor in a word", place("see you tom|orow, bye").swap(for: "tomorrow"), .init(right: 4, back: 7, type: "tomorrow"))
-    check("looks at the whole word", place("see you tom|orow, bye").text, "see you tomorow")
-    check("cursor before a word", place("see |you").swap(for: "if"), .init(right: 0, back: 0, type: "if "))
-    check("word after is left alone", place("see |you").text, "see ")
-    check("cursor position", Words.Place("hi 🎂 see you", at: 6)?.before, "hi 🎂 ")
-    check("cursor out of range", Words.Place("hi", at: 9), nil)
     check("several keys", Groq.keys(in: "# mine\n one \n\ntwo\none\n"), ["one", "two"])
     check("key used up", Groq.rest(status: 429, retryAfter: "7"), 7)
     check("server trouble", Groq.rest(status: 500, retryAfter: nil), nil)

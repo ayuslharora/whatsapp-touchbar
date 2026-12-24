@@ -106,12 +106,9 @@ enum WhatsApp {
         var r = CFRange(); return AXValueGetValue(v as! AXValue, .cfRange, &r) ? r : nil
     }
 
-    /// Where the cursor is in the draft. Nil while text is selected.
-    static func cursor() -> Words.Place? {
-        guard let e = composer else { return nil }
-        let text = get(e, kAXValueAttribute) as? String ?? ""
-        guard let r = selection(e) else { return Words.Place(before: text, after: "") }
-        return r.length == 0 ? Words.Place(text, at: r.location) : nil
+    static func cursorAtEnd() -> Bool {
+        guard let e = composer, let r = selection(e) else { return true }
+        return r.length == 0 && r.location == ((get(e, kAXValueAttribute) as? String ?? "") as NSString).length
     }
 
     /// Puts the cursor in the message box. False if it can't be sure that keys will land there.
