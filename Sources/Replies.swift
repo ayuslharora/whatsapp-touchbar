@@ -55,7 +55,8 @@ enum Replies {
     private static let hindi: Set<String> = Set("""
         hai hain nahi nhi kya kal aaj bhai yaar mein kar karo karna raha rahe rahi aur toh bhi tum mujhe tujhe kab kyu kyun acha accha haan abhi chal \
         bata batao aana jana gaya gya gayi mera meri mere tera teri tu kitne kitna kaha kahan kidhar paise ghar bhej dega degi hu hoon ka ki ke ye wo woh \
-        koi kuch arre milte milna chalega chalna chale theek thik baje bahut bohot jaldi liya diya wala matlab sahi pakka khana khaya khaye ruk ruko gussa naraz naraaz soya chalo nahin padhai
+        koi kuch arre milte milna chalega chalna chale theek thik baje bahut bohot jaldi liya diya wala matlab sahi pakka khana khaya khaye ruk ruko gussa naraz naraaz soya chalo nahin padhai \
+        maine humne usne gaye gyi mila mili jeet diye lagi
         """.split { !$0.isLetter }.map(String.init))
 
     /// Ready-made Hinglish, as Apple's model can't write it. Worded to suit anyone, whoever is asking.
@@ -80,7 +81,7 @@ enum Replies {
         (#"kitne baje|\bkab\b"#, ["Ek min", "Abhi pata nahi", "Tu bata", "Thodi der mein", "Kal", "Jaldi"]),
         (#"\bkaha+n?\b|kidhar"#, ["Ghar pe", "Raaste mein", "Tu kaha hai?", "Bahar", "Class mein", "Bas aa gaye"]),
         (#"pah?unch"#, ["Haan", "Abhi nahi", "Thodi der mein", "Bas pahunch gaye", "Nahi"]),
-        (#"aa rah|aa?yeg|aaeg|chaleg|\bchaln?[ae]\b|\bmilte\b|\bmilna\b|\bmileg"#, ["Haan", "Nahi", "Kab?", "Pakka", "Dekhte hai", "Chalo"]),
+        (#"\bchalte\b|^\W*(\w+ )?chal\b.*\bhai\b|aa rah|aa?yeg|aaeg|chaleg|\bchaln?[ae]\b|\bmilte\b|\bmilna\b|\bmileg"#, ["Haan", "Nahi", "Kab?", "Pakka", "Dekhte hai", "Chalo"]),
         (#"(ho|kar|kha|mil|le) ?(gaya|gya|gayi|liya|li)\b"#, ["Haan", "Abhi nahi", "Thoda baaki", "Ho gaya", "Nahi", "Bas ho gaya"]),
         (#"\bbhej|\bde de\b|\bkar (de|dena|lena|le)\b|\ble aa|\bpick\b"#, ["Haan", "Ek min", "Abhi nahi", "Thik hai", "Thodi der mein", "Ruk"]),
         (#"kya k(a)?r"#, ["Kuch nahi", "Thoda busy", "Tu bata", "Bas aise hi", "Ghar pe", "Padhai"]),
@@ -89,8 +90,43 @@ enum Replies {
         (#"\bkyu+n?\b"#, ["Aise hi", "Kuch nahi", "Baad mein", "Pata nahi", "Bas aise hi", "Kya hua?"]),
     ]
 
+    /// Hinglish statements known by their words.
+    private static let said: [(String, [String])] = [
+        (#"^(?!.*\?).*\b(mera|meri|mere) (birthday|bday|b'?day|janam ?din)\b"#, ["Happy birthday!", "Party kab?", "Party chahiye", "Wah"]),
+        (#"^(?!.*(\?|\bkya\b)).*\bresults? (aa|a+ya)"#, ["Kaisa raha?", "Kitne aaye?", "Party kab?", "Bata bata"]),
+        (#"^(?!.*(\?|\bkya\b)).*\b(kho|toot|tut|chori|gum) ?(ho )?(gay?a|gya|gayi|gyi|gaye)\b"#, bad),
+        (#"^(?!.*(\?|\bkya\b)).*\b(bhej|de) ?(diya|diye|di|dia|dii)\b"#, ["Thanks yaar", "Thik hai", "Mil gaya", "Dekhta hu", "Okay"]),
+    ]
+    private static let good = ["Congrats yaar!", "Mast!", "Party kab?", "Kya baat hai", "Badhiya", "Wah"]
+    private static let bad = ["Arre yaar", "Koi na", "Kya hua?", "Ho jaata hai", "Sab thik hoga"]
+
+    static func asksInHindi(_ text: String) -> Bool { has(text, #"\?|\b(kya|kab|kaha+n?|kidhar|kyu+n?|kaun|kitn[aei]|kais[aei])\b"#) }
+
+    /// Tells you something. "Mil gayi" alone may be a question, but not with "mujhe" or "!", or in a longer message.
+    static func isTelling(_ text: String) -> Bool {
+        if asksInHindi(text) || has(text, #"\b(tu|tum|tune|tumne|aap|aapne|tera|teri)\b|\b(bhej|de|kar|bata|bol|le|la|ruk|sun) ?(de|dena|do|diyo|dio|na|lena|aa)\b|\b(milte|chalte|milna|chalo|chale|chalein)\b|^\W*(\w+ )?chal\b"#) { return false }
+        // These have replies of their own that suit a statement.
+        if has(text, #"kharab|\bbura\b|tension|pareshan|gussa|nar+a+[jz]|\b(late|der) (ho|lag)|\bthak|neend|\bbor(e|ing)\b|nah?i? aa"#) { return false }
+        return text.contains("!") || has(text, #"\b(mujhe|maine|mera|meri|mere|mai|main|mein|hum|humne|hame|hamara|usne|uska|uski|wo|woh|unhone|finally)\b"#) || text.split(whereSeparator: \.isWhitespace).count > 3
+    }
+
+    /// The replies to a Hinglish message of a kind.
+    static func inHinglish(_ kind: String?, _ text: String) -> [String] {
+        let rule = hinglish.first { has(text, $0.0) }?.1
+        switch kind {
+        case "good news": return good
+        case "sad or bad news": return bad
+        case "angry or upset with me": return ["Sorry yaar", "Arre nahi", "Kya hua?", "Galti ho gayi"]
+        case "teasing or joking": return ["Haha", "Accha ji", "Chal chal", "Lol"]
+        case "compliment": return has(text, #"\b(tu|tum|tera|teri|tune|aap|you)\b"#) ? ["Thank you yaar", "Haha thanks", "Tu bhi", "Arre"] : told
+        case "yes or no question", "question about a time, place or fact", "choice between options", "asks for a favour": return isTelling(text) && has(text, #"!|\b(mujhe|maine|mera|meri|mai|main|usne|wo|woh|nahi|nhi|nahin)\b"#) ? told : rule ?? asked
+        case "invitation or plan": return ["Haan", "Nahi yaar", "Kab?", "Pakka", "Chalo", "Dekhte hai"]
+        default: return told
+        }
+    }
+
     private static let asked = ["Haan", "Nahi", "Ek min", "Pata nahi", "Shayad", "Kyu?"]
-    private static let told = ["Thik hai", "Accha", "Haan", "Sahi hai", "Okay", "Hmm", "Theek hai ji"]
+    private static let told = ["Thik hai", "Accha", "Sahi hai", "Okay", "Haan", "Hmm", "Theek hai ji", "Nice"]
     private static let sadHindi = ["Sorry yaar", "Main hu na", "Kya hua?", "Sab thik hoga", "Call karu?"]
     private static let sadEnglish = ["I'm so sorry", "I'm here", "Want to talk?", "Can I call?", "Stay strong"]
 
@@ -106,8 +142,9 @@ enum Replies {
         }
         if isHindi(text) {
             if isSad(text) { return sadHindi }
-            let asks = text.range(of: #"\?|\bkya\b"#, options: [.regularExpression, .caseInsensitive]) != nil
-            return first(ready) ?? first(hinglish) ?? (asks ? asked : told)
+            if let r = first(ready) ?? first(said) { return r }
+            // The rest of the rules answer questions and requests. News goes to the model, which reads Hinglish well.
+            return isTelling(text) ? nil : first(hinglish) ?? (asksInHindi(text) ? asked : nil)
         }
         if isSad(text) { return sadEnglish }
         if let r = first(ready) { return r }
@@ -161,7 +198,8 @@ enum Replies {
 
     private static let readyMade: Set<String> = {
         var all = Set(usual + unsure + aboutYou + plain + remark.replies + asked + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
-        for r in ready + hinglish { all.formUnion(r.1) }
+        for k in kinds { all.formUnion(inHinglish(k.name, "tu")) }
+        for r in ready + hinglish + said { all.formUnion(r.1) }
         for k in kinds { all.formUnion(k.replies) }
         for r in shapes { all.formUnion(r.1) }
         return all
@@ -231,8 +269,9 @@ enum Replies {
     /// Runs on this Mac only. The model names the kind of message, and the replies above answer it. It writes
     /// a reply itself only for facts and choices, and then only in words the chat already holds.
     static func fromMac(_ chat: [Message]) async -> [String] {
-        guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return plain }
+        guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return isHindi(chat.last?.text ?? "") ? told : plain }
         let main = gist(of: last)
+        if isHindi(last) { return inHinglish(await sort(main), main) }
         var sorted = byGrammar(main)
         if sorted == nil, var kind = await sort(main) {
             if isMisread(kind, main), !isRemark(main) { kind = await sort(main, isStatement: true) ?? unclear }
