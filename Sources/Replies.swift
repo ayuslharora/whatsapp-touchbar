@@ -7,6 +7,9 @@ enum Replies {
     static let usual = ["Yes", "No", "I see"]
 
     private static let ready: [(String, [String])] = [
+        // One-word messages say too little for the model to sort.
+        (#"^\W*(h+m+|oh+|umm*)\W*$"#, ["Hmm", "What happened?", "Okay", "Yeah"]),
+        (#"^\W*(yes|no|nope|nah|not yet|not really|maybe|idk|(i )?don'?t know|no idea|not sure)\W*$"#, ["Okay", "Alright", "I see", "No problem", "Got it"]),
         (#"\b(happy|hapy|hbd)\b.*\b(b'?day|bday|birthday)\b|\bhbd\b|janam ?din|जन्मदिन"#, ["Thank you! 😊", "Thanks ❤️", "Means a lot!", "Thanks a lot!", "Aww thank you", "Thank you so much"]),
         (#"happy (new year|diwali|holi|eid|christmas|navratri|raksha)|merry christmas|eid mubarak|शुभ"#, ["Same to you! 🎉", "Thank you! 😊", "You too ❤️", "Wish you the same", "Same to you", "Thanks!"]),
         (#"\bcongrat|\bcongo\b|badhai|mubarak|बधाई"#, ["Thank you! 😊", "Thanks 🙌", "Means a lot!", "Thanks a lot!", "Thank you so much"]),
@@ -34,7 +37,7 @@ enum Replies {
         (#"^\W*(hey |bro )?(what happened|what'?s wrong|(are )?(you|u) (ok|okay|alright)|(is )?everything (ok|okay|alright|fine))\W*\??\W*$"#, ["All good", "Nothing much", "Will tell you", "Yes", "Just tired"]),
         (#"^\W*(guess what|you know what|bro listen|listen)\b\W*$"#, ["Tell me", "What?"]),
         (#"^\W*why\W*$"#, ["Nothing", "Just like that", "Will tell you", "No reason"]),
-        (#"^\W*(exactly|true|right|same|agreed|i know|ikr|facts|yeah|yep|yup)\W*$"#, ["Haha", "Yeah", "Right", "👍", "Okay"]),
+        (#"^\W*(exactly|true|right|same|agreed|i know|ikr|facts|yeah|yep|yup)\W*$"#, ["Yeah", "👍", "Haha", "Right", "Okay"]),
         (#"\bhow (are|r) (you|u)\b|\bhow'?s it going\b"#, ["I'm good", "Not bad", "You?", "All good", "Doing well", "Fine"]),
         (#"\bwyd\b|\bwhat (are|r) (you|u) (doing|up to)\b"#, ["Nothing much", "Bit busy", "You?", "Nothing", "Working", "Just chilling"]),
         (#"\bwhere (are|r) (you|u)\b"#, ["On my way", "Almost there", "At home", "Outside", "In class", "At work"]),
@@ -198,7 +201,7 @@ enum Replies {
         ("teasing or joking", ["Haha", "Okay okay", "So mean", "Lol", "Whatever", "Very funny"]),
         ("compliment", ["Thank you!", "Thanks 😊", "You too", "Haha thanks", "Aww"]),
         ("information or update", ["Okay", "Got it", "I see", "Cool", "Alright", "Noted"]),
-        ("small talk", ["Haha", "True", "I see", "Yeah", "Same", "Right"]),
+        ("small talk", ["Okay", "I see", "Haha", "Yeah", "Same", "True", "Right"]),
     ]
     /// "Good, but only for some people": an opinion about a thing. Spotted by its words, as the model takes "good" for good news.
     static let remark = (name: "remark", replies: ["True", "Yeah", "I see", "Right", "I agree", "Fair"])
@@ -211,7 +214,10 @@ enum Replies {
         guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return unsure }
         let main = gist(of: last)
         var sorted = byGrammar(main)
-        if sorted == nil { sorted = await sort(main).map { settle($0, main) } }
+        if sorted == nil, var kind = await sort(main) {
+            if isMisread(kind, main), !isRemark(main) { kind = await sort(main, isStatement: true) ?? unclear }
+            sorted = settle(kind, main)
+        }
         guard let sorted, let known = (kinds + [remark]).first(where: { $0.name == sorted }) else { return unsure }
         let formal = isFormal(last)
         switch sorted {
@@ -238,14 +244,21 @@ enum Replies {
         return nil
     }
 
+    private static let unclear = "small talk"
+    private static let questions: Set<String> = ["yes or no question", "question about a time, place or fact", "choice between options"]
+    private static func asks(_ text: String) -> Bool { has(text, #"\?|\b(what|when|where|which|who|whose|why|how)\b"#) }
+
+    /// The model calls many plain statements questions. Those are sorted again with the questions left out.
+    static func isMisread(_ kind: String, _ text: String) -> Bool { questions.contains(kind) && !asks(text) }
+
     /// Corrects the model where the words rule its answer out.
     static func settle(_ kind: String, _ text: String) -> String {
-        let chat = isRemark(text) ? remark.name : "small talk"
+        let chat = isRemark(text) ? remark.name : unclear
         switch kind {
         case "yes or no question" where has(text, #"^\W*(what|when|where|which|who|why|how)\b"#): return "question about a time, place or fact"
         case "question about a time, place or fact", "yes or no question", "choice between options":
-            return has(text, #"\?|\b(what|when|where|which|who|whose|why|how)\b"#) ? (kind == "choice between options" ? "yes or no question" : kind) : chat
-        case "compliment": return has(text, #"\b(you|your|you're|u|ur)\b"#) ? kind : chat
+            return asks(text) ? (kind == "choice between options" ? "yes or no question" : kind) : chat
+        case "compliment": return has(text, #"\b(you|your|you're|u|ur)\b"#) ? kind : remark.name
         case "good news" where !isNews(text): return isRemark(text) ? remark.name : "information or update"
         case "small talk": return chat
         case "information or update": return isRemark(text) ? remark.name : kind
@@ -265,8 +278,10 @@ enum Replies {
     }
 
     @available(macOS 26, *)
-    private static func sort(_ text: String) async -> String? {
-        let list = DynamicGenerationSchema(name: "Kind", anyOf: kinds.map(\.name))
+    private static func sort(_ text: String, isStatement: Bool = false) async -> String? {
+        // A statement that looked like a question isn't a request either.
+        let names = kinds.map(\.name).filter { !isStatement || !(questions.contains($0) || $0 == "asks for a favour") }
+        let list = DynamicGenerationSchema(name: "Kind", anyOf: names)
         guard let schema = try? GenerationSchema(root: .init(name: "Sort", properties: [.init(name: "kind", schema: list)]), dependencies: []) else { return nil }
         let session = LanguageModelSession(model: SystemLanguageModel(guardrails: .permissiveContentTransformations),
                                            instructions: "A friend sent the user a chat message. Decide what kind of message it is.")

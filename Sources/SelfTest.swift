@@ -46,6 +46,12 @@ func selfTest() -> Never {
     for (text, kind) in [("are you free on sunday", "yes or no question"), ("can we push it to 7 instead of 6", "yes or no question"), ("can you drop me home", "asks for a favour"),
                          ("pizza or burger", "choice between options"), ("i bought a new phone", "good news")] { check(text, Replies.byGrammar(text), kind) }
     check("are you coming or not", Replies.byGrammar("are you coming or not"), "yes or no question")
+    // A statement the model calls a question is sorted again, not passed off as small talk.
+    for text in ["i have an exam tomorrow", "she didn't reply to me", "traffic is insane today"] { check("misread: \(text)", Replies.isMisread("yes or no question", text), true) }
+    for (kind, text) in [("yes or no question", "you coming?"), ("question about a time, place or fact", "tell me when you are free"), ("information or update", "i am outside")] { check("read right: \(text)", Replies.isMisread(kind, text), false) }
+    for (text, reply) in [("hmm", "Hmm"), ("Oh", "Hmm"), ("yes", "Okay"), ("No", "Okay"), ("not yet", "Okay"), ("i don't know", "Okay")] { check("one word: \(text)", Replies.instant(for: text)?.first, reply) }
+    check("small talk is plain", Replies.kinds.first { $0.name == "small talk" }?.replies.first, "Okay")
+    check("likes a thing", Replies.settle("compliment", "i love this song"), "remark")
     check("not a question", Replies.settle("question about a time, place or fact", "traffic is insane today"), "small talk")
     check("how was", Replies.instant(for: "how was the exam")?.first, "Good")
     check("wh", Replies.settle("yes or no question", "what did he say"), "question about a time, place or fact")
