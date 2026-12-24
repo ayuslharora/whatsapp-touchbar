@@ -71,7 +71,7 @@ enum Fixer {
     }
 
     /// Words that lost their apostrophe. Left out are those that are more often a word of their own: were, well, id, shed.
-    private static let lost: [String: String] = {
+    static let lost: [String: String] = {
         var out: [String: String] = [:]
         for w in ["don't", "can't", "won't", "didn't", "doesn't", "isn't", "aren't", "wasn't", "weren't", "hasn't", "haven't", "hadn't", "couldn't",
                   "shouldn't", "wouldn't", "mustn't", "needn't", "ain't", "i'm", "i've", "i'll", "you're", "you've", "you'll", "you'd", "we've", "they're",

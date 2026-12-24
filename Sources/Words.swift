@@ -45,6 +45,9 @@ enum Words {
             let usual = merge(mac, sounds, typed: partial, knows: english)
             out = usual.prefix(1) + yours + usual.dropFirst() + (typed.count > 2 ? hinglish.finishing(typed) : [])
         }
+        // The Mac writes don’t with a curly mark, which the word list doesn't know, so it used to lose to "donate".
+        out = out.map { $0.replacingOccurrences(of: "’", with: "'") }
+        if let right = Fixer.lost[typed] { out.insert(right, at: 0) }
         if partial.first!.isUppercase { out = out.map { $0.prefix(1).uppercased() + $0.dropFirst() } }
         var seen: Set<String> = [typed]
         return Array(out.filter { seen.insert($0.lowercased()).inserted }.prefix(3))

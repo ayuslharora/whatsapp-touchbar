@@ -26,7 +26,7 @@ final class Habits {
         var seen = Set<String>(), out: [String] = []
         for piece in message.split(whereSeparator: \.isWhitespace) {
             let w = piece.trimmingCharacters(in: .punctuationCharacters)
-            guard (3...18).contains(w.count), w.allSatisfy(\.isLetter), !Replies.isShouting(w), seen.insert(w.lowercased()).inserted else { continue }
+            guard (3...18).contains(w.count), w.allSatisfy(\.isLetter), !Replies.isShouting(w), seen.insert(w.lowercased()).inserted, Fixer.lost[w.lowercased()] == nil else { continue }
             if isPlain(w) { out.append(w.lowercased()) } else if !isMistake(w) { out.append(w) }
         }
         return out
@@ -58,7 +58,7 @@ final class Habits {
     func finishing(_ typed: String, limit: Int = 2) -> [String] {
         let t = typed.lowercased()
         guard !t.isEmpty else { return [] }
-        return saved.words.filter { $0.value.count > 2 && $0.key.count > t.count && $0.key.hasPrefix(t) }
+        return saved.words.filter { $0.value.count > 2 && Fixer.lost[$0.key] == nil && $0.key.count > t.count && $0.key.hasPrefix(t) }
             .sorted { ($1.value.count, $0.key) < ($0.value.count, $1.key) }.prefix(limit).map(\.value.shown)
     }
 

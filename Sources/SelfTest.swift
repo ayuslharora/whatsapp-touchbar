@@ -129,6 +129,12 @@ func selfTest() -> Never {
     check("learned", habits.finishing("kor"), ["Koramangala"])
     for (text, right) in [("i dont know, im sure he cant", "i don't know, i'm sure he can't"), ("Dont. DONT", "Don't. DON'T"), ("its cover, i feel ill", "its cover, i feel ill"),
                           ("see im.com/dont or @thats", "see im.com/dont or @thats"), ("i don't", "i don't")] { check("fix: \(text)", Fixer.apostrophes(in: text), right) }
+    func short(_ typed: String, mac: [String] = [], isWord: Bool = false) -> [String] { Words.arrange(typed, after: "i ", mac: mac, sounds: ["done", "dent"], yours: [], isWord: isWord) }
+    check("dont", short("dont", mac: ["don’t", "done"]), ["don't", "done", "dent"])
+    check("Dont", short("Dont").first, "Don't")
+    check("didnt, once learned", short("didnt", isWord: true).first, "didn't")
+    for (typed, right) in [("cant", "can't"), ("wont", "won't"), ("im", "i'm"), ("thats", "that's")] { check(typed, short(typed).first, right) }
+    check("not learned without its apostrophe", Habits.words(in: "i didnt see, dont wait"), ["see", "wait"])
     check("what is learned", Habits.words(in: "Bro bro, my definatly code is 4821 at https://a.co/b, OK"), ["Bro", "code"])
     for _ in 0..<2 { habits.tapped("No") }
     check("replies stay put", habits.order(["Yes", "No", "Not sure"]), ["Yes", "No", "Not sure"])
