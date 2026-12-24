@@ -87,12 +87,11 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private var fixed: (before: String, after: String)?
     private var working = false                     // Claude is busy
     private var noticeWork: DispatchWorkItem?
-    private var ideas: [String] = Bar.usual, ideasFor: String?
+    private var ideas: [String] = [], ideasFor: String?
     private var sources: [SmartReplies.Source] = [], chose = false      // empty unless you asked for AI replies
     private var ask: Pill!, chat: [Message] = []
     private var words: [String] = [], wordsFor = ""
     private var mode = Mode.empty
-    static let usual = Replies.usual
 
     override init() {
         super.init()
@@ -370,7 +369,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         ideasFor = key; sources = []; chose = false
         thinking = false
         func show(_ r: [String]) { ideas = Replies.pick(r, favourites: .shared); label(ideaKeys, ideas) }
-        guard let last, !last.mine, !last.deleted, !last.isNote else { show(Bar.usual); return }
+        guard let last, !last.mine, !last.deleted, !last.isNote else { show([]); return }
         if let r = Replies.instant(for: last.text) { show(r); return }
         show([])
         thinking = true         // say so, rather than show a guess that then changes
@@ -534,6 +533,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
                 thinking = false; ideas = Array(Replies.instant(for: "happy birthday")!.prefix(3)); label(ideaKeys, ideas); layOut()
             }
         case "ask": ask.isHidden = false; ideas = ["Thik hai", "Tu hi bata", "Kuch bhi chalega"]; label(ideaKeys, ideas)
+        case "askonly": ask.isHidden = false; label(ideaKeys, [])
         case "readonly": readOnly = true
         case "muting": readOnly = true; panel = .muting
         case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"

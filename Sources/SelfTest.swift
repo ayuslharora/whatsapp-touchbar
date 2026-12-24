@@ -22,7 +22,7 @@ func selfTest() -> Never {
     check("sad", Replies.instant(for: "i failed the test again")?.first, "I'm so sorry")
     check("birthday", Replies.instant(for: "Happy birthday bro 🎂")?.first, "Thank you! 😊")
     check("hinglish", Replies.instant(for: "bhai kal aa raha hai?")?.first, "Haan")
-    check("usual", Replies.usual, ["Yes", "No", "I see"])
+    check("no filler for a photo", Replies.instant(for: nil), [])
     let asked = [Message("message, when are you leaving?, 9:30 PM, Received from Asha")]
     check("made-up time", Replies.check(["in 15 mins", "soon", "YES", "yes"], chat: asked), ["soon", "Yes"])
     check("long", Replies.gist(of: String(repeating: "blah blah, ", count: 20) + "can you come with me?"), "can you come with me?")
@@ -62,7 +62,6 @@ func selfTest() -> Never {
     for (text, kind) in [("Tonight", "information or update"), ("biscuits?", "yes or no question")] { check("no model: \(text)", Replies.byGrammar(text), kind) }
     for text in ["got placed", "feeling sick", "lost it"] { check("ask the model: \(text)", Replies.byGrammar(text), nil) }
     check("starts like an opinion", Replies.isRemark("Good we can start now"), false)
-    check("plain, but not all the same", Set(["he left", "i am outside", "you said so", "no food left"].map { Replies.plain(for: $0) }).count, 4)
     for text in ["mujhe finally job mil gayi", "arre job mil gayi!", "maine kaam khatam kar liya", "kal wali class cancel ho gayi"] { check("telling: \(text)", Replies.isTelling(text), true); check("model: \(text)", Replies.instant(for: text), nil) }
     for text in ["job mil gayi?", "job mil gayi kya", "tujhe kab mili", "notes bhej de", "kal milte hai", "khana kha liya"] { check("not telling: \(text)", Replies.isTelling(text), false) }
     check("good news in Hinglish", Replies.inHinglish("good news", "job mil gayi!").first, "Congrats yaar!")
@@ -72,13 +71,14 @@ func selfTest() -> Never {
     check("this or that", Replies.instant(for: "chai ya coffee")?.first, "Kuch bhi chalega")
     check("money sent", Replies.instant(for: "paise bhej diye")?.first, "Thanks yaar")
     check("lost", Replies.instant(for: "mera bag kho gaya")?.first, "Arre yaar")
-    check("small talk is plain", Replies.kinds.first { $0.name == "small talk" }?.replies.first, "Okay")
+    check("no filler for small talk", Replies.kinds.first { $0.name == "small talk" }?.replies, [])
+    for t in ["bas khatam ho gaya", "bhai pahunch gaya", "bus aa rahi"] { check("no filler: \(t)", Replies.instant(for: t) ?? [], []) }
+    check("no filler for Hinglish news", Replies.inHinglish("information or update", "class khatam hui"), [])
     check("likes a thing", Replies.settle("compliment", "i love this song"), "remark")
     check("not a question", Replies.settle("question about a time, place or fact", "traffic is insane today"), "small talk")
     check("how was", Replies.instant(for: "how was the exam")?.first, "Good")
     check("wh", Replies.settle("yes or no question", "what did he say"), "question about a time, place or fact")
     check("note", Message("Messages are end-to-end encrypted.").isNote, true); check("not a note", got.isNote, false)
-    check("can't see photos", Replies.instant(for: nil), ["Okay", "I see"])
     check("spoken", Reader.spoken("*Exam* at https://a.co/b 🎉"), "Exam at link ")
     let notice = "Dear students,\nThe lab exam is moved to Friday at 10 am in room 204. Latecomers will not be allowed."
     check("faithful", Summary.isFaithful("Lab exam moved to Friday 10 am", to: notice), true)
@@ -215,7 +215,6 @@ func selfTest() -> Never {
     check("someone else lied", Replies.instant(for: "wo jhooth bol raha hai")?.first == "Arre sach mein", false)
     check("called names", Replies.instant(for: "pagal hai kya tu")?.first, "Haha")
     for t in ["bada aaya engineer", "tu toh gaya aaj"] { check("not a question: \(t)", Replies.inHinglish("yes or no question", t).contains("Nahi"), false) }
-    for t in ["bas khatam ho gaya", "bhai pahunch gaya", "bus aa rahi"] { check("unclear, so not yes or no: \(t)", (Replies.instant(for: t) ?? []).prefix(3).filter { ["Haan", "Nahi", "Abhi nahi", "Ek min"].contains($0) }.count <= 1, true) }
     for t in ["kal aa raha hai?", "khana khaya", "notes bhej de"] { check("clear: \(t)", Replies.instant(for: t)?.first, "Haan") }
     check("someone else is mad", Replies.instant(for: "ye banda pagal hai")?.contains("Tu bhi") ?? false, false)
     check("a real question", Replies.answers("tujhe ye pasand hai kya").first, "Haan"); check("asks for a fact", Replies.answers("ye kaun hai").first, "Pata nahi")

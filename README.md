@@ -39,7 +39,7 @@ Then open WhatsApp and [allow the app in System Settings](#install).
 ![Suggested replies: Thank you, Thanks, Means a lot](docs/replies.png)
 
 Up to three short answers to the newest message. A tap puts one in the message box, for you to send
-or change. They come from a built-in list and from Apple's on-device model, so **your chats aren't
+or change. If nothing fits, none are shown. They come from a built-in list and from Apple's on-device model, so **your chats aren't
 sent anywhere to make them**.
 
 **An AI button, if you want one.** Open WhatsApp Touch Bar from Spotlight, add a free

@@ -4,7 +4,11 @@ import FoundationModels
 /// Reply ideas for the newest message you received. Ready-made ones first, else Apple's model on this Mac.
 enum Replies {
     /// When there is nothing better to offer.
-    static let usual = ["Yes", "No", "I see"]
+    /// When nothing here fits a message, no reply is shown: "Okay" and "Accha" under everything only get in the way.
+    static let none: [String] = []
+    /// Never offered as a fallback. Still known, so that your own short replies are counted.
+    private static let filler = ["Yes", "No", "I see", "Okay", "Why?", "Nice", "Idk", "What?", "Good", "Got it", "Cool", "Alright", "Noted", "Haha", "Yeah", "Same", "True", "Right",
+                                 "Accha", "Thik hai", "Phir?", "Hmm", "Haan", "Theek hai ji", "Sahi hai"]
 
     private static let ready: [(String, [String])] = [
         (#"^\W*(?!ha+n?\b|yes\b|\w+ (ya )?na\b)(\w+ ){0,3}\w{3,} ya (phir |fir )?(?!na\b|nahi\b|bro\b|bhai\b)\w{3,}( \w+){0,2}\W*$"#, ["Kuch bhi chalega", "Tu bata", "Dono"]),
@@ -135,37 +139,34 @@ enum Replies {
         case "sad or bad news": return bad
         case "angry or upset with me": return ["Sorry yaar", "Arre nahi", "Kya hua?", "Galti ho gayi"]
         case "teasing or joking": return ["Haha", "Accha ji", "Chal chal", "Lol"]
-        case "compliment": return has(text, #"\b(tu|tum|tera|teri|tune|aap|you)\b"#) ? ["Thank you yaar", "Haha thanks", "Tu bhi", "Arre"] : told
-        case "yes or no question", "question about a time, place or fact", "choice between options", "asks for a favour": return isTelling(text) && has(text, #"!|\b(mujhe|maine|mera|meri|mai|main|usne|wo|woh|nahi|nhi|nahin)\b"#) ? told : rule.map { unlessUnsure($0, text) } ?? answers(text)
+        case "compliment": return has(text, #"\b(tu|tum|tera|teri|tune|aap|you)\b"#) ? ["Thank you yaar", "Haha thanks", "Tu bhi", "Arre"] : none
+        case "yes or no question", "question about a time, place or fact", "choice between options", "asks for a favour": return isTelling(text) && has(text, #"!|\b(mujhe|maine|mera|meri|mai|main|usne|wo|woh|nahi|nhi|nahin)\b"#) ? none : rule.map { unlessUnsure($0, text) } ?? answers(text)
         case "invitation or plan": return ["Haan", "Nahi yaar", "Kab?", "Pakka", "Chalo", "Dekhte hai"]
-        default: return told
+        default: return none
         }
     }
 
     /// Yes and no only for something that is really asked. The Mac's model often takes a remark for a question.
     static func answers(_ text: String) -> [String] {
-        guard asksInHindi(text) else { return told }
+        guard asksInHindi(text) else { return none }
         return has(text, #"\b(kab|kaha+n?|kidhar|kyu+n?|kaun|kitn[aei]|kais[aei])\b|\bkya\b(?=.*\b(kar|bol|hua|chahiye|matlab|khaya|laya|lena|dena)\w*)"#) ? facts : asked
     }
 
-    /// "Khatam ho gaya" may be a question or news. Unless it clearly asks you something, one "Haan" is enough.
+    /// "Khatam ho gaya" may be a question or news. Yes and no only if it clearly asks you something.
     static func unlessUnsure(_ replies: [String], _ text: String) -> [String] {
         let yesNo: Set<String> = ["Haan", "Nahi", "Abhi nahi", "Ek min", "Nahi yaar", "Pakka", "Thoda sa", "Ho gaya"]
         guard replies.prefix(3).filter(yesNo.contains).count > 1, !asksInHindi(text),
               !has(text, #"\b(tu|tum|tune|tumne|aap|aapne|tera|teri|tujhe)\b|\b(bhej|de|kar|bata|bol|le|la|ruk|sun|uth|pick) ?(de|dena|do|diyo|dio|na|lena|le|lo|aa|kar)\b|\bbhej\b|\b(milte|chalte|milna|chalo|chale|chalein|khaya)\b|^\W*(\w+ )?chal\b"#) else { return replies }
-        return unsureHindi
+        return none
     }
 
-    private static let unsureHindi = ["Accha", "Haan", "Phir?", "Thik hai", "Hmm"]
     private static let asked = ["Haan", "Nahi", "Pata nahi", "Shayad", "Kyu?"]
     private static let facts = ["Pata nahi", "Dekh ke batata hu", "Tu bata", "Yaad nahi", "Kyu?"]
-    /// Nothing cheerful here: these are for when the kind of news isn't clear.
-    private static let told = ["Accha", "Thik hai", "Phir?", "Okay", "Hmm", "Haan", "Theek hai ji", "Sahi hai"]
     private static let sadHindi = ["Sorry yaar", "Main hu na", "Kya hua?", "Sab thik hoga", "Call karu?"]
     private static let sadEnglish = ["I'm so sorry", "I'm here", "Want to talk?", "Can I call?", "Stay strong"]
 
     static func instant(for text: String?) -> [String]? {
-        guard let text else { return unsure }          // a photo, sticker or voice message: the app can't see what is in it
+        guard let text else { return none }          // a photo, sticker or voice message: the app can't see what is in it
         func first(_ table: [(String, [String])]) -> [String]? {
             table.first { text.range(of: $0.0, options: [.regularExpression, .caseInsensitive]) != nil }?.1
         }
@@ -231,11 +232,11 @@ enum Replies {
     }
 
     private static let readyMade: Set<String> = {
-        var all = Set(SmartReplies.list + usual + unsure + aboutYou + plain + remark.replies + asked + facts + told + sadHindi + sadEnglish + ["Sure", "Thank you"])
+        var all = Set<String>()
+        for list in [SmartReplies.list, filler, aboutYou, remark.replies, asked, facts, sadHindi, sadEnglish, ["Sure", "Thank you"]] { all.formUnion(list) }
         for k in kinds { all.formUnion(inHinglish(k.name, "tu")) }
         for r in ready + hinglish + said { all.formUnion(r.1) }
         for k in kinds { all.formUnion(k.replies) }
-        for r in shapes { all.formUnion(r.1) }
         return all
     }()
 
@@ -265,18 +266,7 @@ enum Replies {
             .joined(separator: "\n")
     }
 
-    /// Fits nearly any statement, so a message that is hard to place does no harm. The later ones come up once you use them.
-    static let plain = ["Okay", "I see", "Why?", "Nice", "No", "Yes", "Idk", "What?", "Good", "Got it", "Cool", "Alright", "Noted", "Haha", "Yeah", "Same", "True", "Right"]
 
-    /// Plain replies that fit the shape of a statement, so that they aren't the same three every time.
-    private static let shapes: [(String, [String])] = [
-        (#"\b(not|no|never|nothing|nobody|none|can'?t|cant|don'?t|dont|didn'?t|didnt|won'?t|wont|isn'?t|isnt|wasn'?t|haven'?t|havent|hasn'?t|doesn'?t|doesnt|without)\b"#, ["Okay", "Oh", "Why?", "Same", "No problem", "Idk"]),
-        (#"^\W*((so|and|but|then|ok|okay|now) )?(you|u|your|ur)\b"#, ["Okay", "No", "What?", "Yes", "Haha", "Why?"]),
-        (#"\b(today|tonight|tomorrow|tmrw|morning|evening|soon|later|\d+ ?(am|pm|min\w*|hours?|hrs?|days?|th|st|nd|rd)|\d+:\d+|(at|by) \d+|(mon|tues|wednes|thurs|fri|satur|sun)day)\b"#, ["Okay", "Cool", "Got it", "Noted", "Nice", "Why?"]),
-        (#"^\W*((so|and|but|then|ok|okay|now) )?(he|she|they|someone|everyone|this guy|that guy)\b"#, ["I see", "Okay", "Really?", "Why?", "Nice", "Haha"]),
-        (#"\b(i|i'?m|i'?ll|i'?ve|we|we'?re|my|me)\b"#, ["Okay", "Nice", "Why?", "Good", "Same", "Haha"]),
-    ]
-    static func plain(for text: String) -> [String] { shapes.first { has(text, $0.0) }?.1 ?? plain }
 
     /// The kinds the Mac's model sorts a message into, and the replies written for each.
     static let kinds: [(name: String, replies: [String])] = [
@@ -290,20 +280,18 @@ enum Replies {
         ("angry or upset with me", ["Sorry", "My bad", "What happened?", "Didn't mean to", "Won't happen again"]),
         ("teasing or joking", ["Haha", "Okay okay", "So mean", "Lol", "Whatever", "Very funny"]),
         ("compliment", ["Thank you!", "Thanks 😊", "You too", "Haha thanks", "Aww"]),
-        ("information or update", plain),
-        ("small talk", plain),
+        ("information or update", none),
+        ("small talk", none),
     ]
     /// "Good, but only for some people": an opinion about a thing. Spotted by its words, as the model takes "good" for good news.
-    static let remark = (name: "remark", replies: ["True", "Yeah", "I see", "Right", "I agree", "Fair"])
+    static let remark = (name: "remark", replies: ["True", "I agree", "Fair", "Right", "Yeah"])
     /// For a question about you, where "No idea" would sound odd.
     static let aboutYou = ["Nothing much", "Will tell you", "Why?", "Not sure", "Idk", "Nothing"]
-    /// When it isn't clear what the message is.
-    static let unsure = ["Okay", "I see"]
 
     /// Runs on this Mac only. The model names the kind of message, and the replies above answer it. It writes
     /// a reply itself only for facts and choices, and then only in words the chat already holds.
     static func fromMac(_ chat: [Message]) async -> [String] {
-        guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return isHindi(chat.last?.text ?? "") ? told : plain }
+        guard #available(macOS 26, *), case .available = SystemLanguageModel.default.availability, let last = chat.last?.text else { return none }
         let main = gist(of: last)
         if isHindi(last) { return inHinglish(await sort(main), main) }
         var sorted = byGrammar(main)
@@ -311,7 +299,7 @@ enum Replies {
             if isMisread(kind, main), !isRemark(main) { kind = await sort(main, isStatement: true) ?? unclear }
             sorted = settle(kind, main)
         }
-        guard let sorted, let known = (kinds + [remark]).first(where: { $0.name == sorted }) else { return plain }
+        guard let sorted, let known = (kinds + [remark]).first(where: { $0.name == sorted }) else { return none }
         let formal = isFormal(last)
         switch sorted {
         case "question about a time, place or fact":
@@ -323,7 +311,7 @@ enum Replies {
             return varied(await write(chat, from: main) + known.replies)
         case "asks for a favour" where formal, "information or update" where formal: return ["Okay", "Sure", "Thank you"]
         case "invitation or plan" where formal: return ["Yes", "Sorry, I can't", "What time?"]
-        case "information or update", "small talk": return plain(for: main)
+        case "information or update", "small talk": return none
         default: return known.replies
         }
     }
