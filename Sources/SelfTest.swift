@@ -111,6 +111,9 @@ func selfTest() -> Never {
     }
     check("common first", Words.merge(["averrable"], ["available"], typed: "avelable"), ["available", "averrable"])
     check("unfinished word", Words.merge(["different", "difference"], ["deaf"], typed: "diffe"), ["different", "difference"])
+    // The right letters in the wrong places: the "n" is two away from home, which used to count as two mistakes.
+    for (typed, right) in [("prensece", "presence"), ("frequnecy", "frequency"), ("tommrow", "tomorrow")] { check("shuffled: \(typed)", Spelling.shared.guesses(for: typed).first, right) }
+    check("shuffled beats close", Words.merge(["princess", "princes"], ["presence", "presses"], typed: "prensece").first, "presence")
     check("short words", ["fone", "nite"].map { Spelling.shared.guesses(for: $0).first }, ["phone", "night"])
 
     func ways(_ typed: String, after: String = "", mac: [String] = [], yours: [String] = []) -> [String] {

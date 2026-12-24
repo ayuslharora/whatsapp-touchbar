@@ -38,7 +38,7 @@ final class Spelling {
         for e in entries where abs(e.letters.count - letters.count) <= 4 && abs(e.sound.count - sound.count) <= 3 {
             let bar = best.count < limit ? most : best[best.count - 1].cost
             // Sounding exactly alike beats looking alike, which short words need: "fone" is phone, not fine.
-            let heard = sound == e.sound ? -0.3 : Spelling.distance(sound, e.sound, stopAt: bar - e.rarity)
+            let heard = sound == e.sound || Spelling.isShuffled(letters, e.letters) ? -0.3 : Spelling.distance(sound, e.sound, stopAt: bar - e.rarity)
             guard heard + e.rarity < bar else { continue }
             let cost = heard + e.rarity + Spelling.look * Spelling.distance(letters, e.letters, stopAt: (bar - heard - e.rarity) / Spelling.look)
             guard cost < bar else { continue }
@@ -46,6 +46,11 @@ final class Spelling {
             if best.count > limit { best.removeLast() }
         }
         return best.map(\.word)
+    }
+
+    /// The same letters in another order, with the first and last in place.
+    static func isShuffled(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+        a.count == b.count && a.count > 4 && a.first == b.first && a.last == b.last && a != b && a.sorted() == b.sorted()
     }
 
     /// Whether a word is only a slip away from a common one.

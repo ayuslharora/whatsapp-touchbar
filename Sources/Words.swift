@@ -65,7 +65,8 @@ enum Words {
         var scores: [(word: String, score: Double)] = []
         for (i, w) in mac.enumerated() { scores.append((w, (knows(w) ? 1.1 : 0.35) / Double(i + 1))) }
         for (i, w) in sounds.enumerated() {
-            let more = 1 / Double(i + 1)
+            let shuffled = Spelling.isShuffled(Array(typed.lowercased().utf8), Array(w.lowercased().utf8))
+            let more = (shuffled ? 1.5 : 1) / Double(i + 1)
             if let at = scores.firstIndex(where: { $0.word.lowercased() == w.lowercased() }) { scores[at].score += more } else { scores.append((w, more)) }
         }
         return scores.enumerated().sorted { ($1.element.score, $0.offset) < ($0.element.score, $1.offset) }.prefix(3).map(\.element.word)
