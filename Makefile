@@ -23,7 +23,11 @@ install: all
 	mkdir -p ~/Applications
 	rm -rf "$(DEST)" "$(OLD)"
 	cp -R $(APP) "$(DEST)"
-	sed 's|@HOME@|$(HOME)|g' agent.plist > $(AGENT)
+	# Or Spotlight lists the app twice.
+	rm -rf $(APP)
+	# Or the app can go missing from the Apps view.
+	touch "$(DEST)"
+	sed -e 's|@HOME@/Applications/WhatsAppTouchBar.app|$(DEST)|' -e 's|@HOME@|$(HOME)|g' agent.plist > $(AGENT)
 	launchctl bootstrap gui/$$(id -u) $(AGENT)
 uninstall:
 	-launchctl bootout gui/$$(id -u)/$(LABEL)
