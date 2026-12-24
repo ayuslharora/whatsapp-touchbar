@@ -88,7 +88,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private var working = false                     // Claude is busy
     private var noticeWork: DispatchWorkItem?
     private var ideas: [String] = Bar.usual, ideasFor: String?
-    private var words: [String] = [], wordsFor = ""
+    private var words: [String] = [], wordsFor = "", place: Words.Place?
     private var mode = Mode.empty
     static let usual = Replies.usual
 
@@ -250,7 +250,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     /// Showing something that shouldn't be cut off.
     var busy: Bool { working || noticeWork != nil }
 
-    struct Look { var call: WhatsApp.Call?; var draft: String?; var recent: [Message] = []; var atEnd = true; var readOnly = false; var question: WhatsApp.DeleteQuestion? = nil }
+    struct Look { var call: WhatsApp.Call?; var draft: String?; var recent: [Message] = []; var cursor: Words.Place? = nil; var readOnly = false; var question: WhatsApp.DeleteQuestion? = nil }
 
     func update(_ now: Look) {
         if now.question != question {
@@ -273,7 +273,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
         if draft.isEmpty { choosing = false }
         if let f = fixed, f.after != draft { fixed = nil }
-        suggestWords(atEnd: now.atEnd)
+        suggestWords(at: now.cursor)
         suggestReplies(now.recent)
         layOut()
     }
@@ -339,8 +339,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
         run(behind: true) { WhatsApp.answer(a) ? nil : a == .accept ? "Couldn't answer" : "Couldn't decline" }
     }
 
-    private func suggestWords(atEnd: Bool) {
-        let text = atEnd ? draft : ""
+    private func suggestWords(at cursor: Words.Place?) {
+        place = cursor
+        let text = cursor?.text ?? ""
         guard text != wordsFor else { return }
         wordsFor = text
         Words.suggest(for: text) { [weak self] found in
@@ -394,14 +395,13 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private func put(_ text: String) { run { WhatsApp.replaceDraft(with: text) ? nil : "Open a chat first" } }
 
     private func accept(_ word: String) {
-        let seen = draft
+        guard let place, place.text == wordsFor else { return }
         run {
-            guard WhatsApp.focusComposer(), WhatsApp.draft() == seen, WhatsApp.cursorAtEnd() else { return nil }     // you typed on
-            let partial = Words.partial(seen)
-            if word.hasPrefix(partial) { WhatsApp.type(word.dropFirst(partial.count) + " ") } else {
-                for _ in partial { WhatsApp.key(51) }
-                WhatsApp.type(word + " ")
-            }
+            guard WhatsApp.focusComposer(), WhatsApp.cursor() == place else { return nil }     // you typed on, or moved the cursor
+            let swap = place.swap(for: word)
+            for _ in 0..<swap.right { WhatsApp.key(124) }
+            for _ in 0..<swap.back { WhatsApp.key(51) }
+            WhatsApp.type(swap.type)
             return nil
         }
     }

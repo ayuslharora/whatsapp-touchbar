@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             let draft = WhatsApp.draft()
-            let now = Bar.Look(call: WhatsApp.call(), draft: draft, recent: WhatsApp.bubbles().suffix(8).map(\.message), atEnd: WhatsApp.cursorAtEnd(),
+            let now = Bar.Look(call: WhatsApp.call(), draft: draft, recent: WhatsApp.bubbles().suffix(8).map(\.message), cursor: WhatsApp.cursor(),
                                readOnly: draft == nil && WhatsApp.isReadOnly(),
                                question: draft == nil ? WhatsApp.deleteQuestion() : nil)      // picking messages hides the box
             DispatchQueue.main.async {
