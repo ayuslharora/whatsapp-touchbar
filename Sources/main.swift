@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var up = false          // our bar is on the Touch Bar
     private var keys: Any?
     private var timer: Timer?
+    private var whatsAppExit: DispatchSourceProcess?
     private var callTimer: Timer?, checkingCall = false
     private let settings = Settings()
 
@@ -45,16 +46,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func start() {
         guard timer == nil else { return }
         let c = NSWorkspace.shared.notificationCenter
-        c.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in
-            let gone = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            if gone?.bundleIdentifier == WhatsApp.id { NSApp.terminate(nil) }
-        }
         c.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.evaluate() }
         // Something else may have taken the Touch Bar meanwhile, so show it afresh.
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             c.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.setShown(false); self?.evaluate() }
         }
-        guard WhatsApp.app != nil else { NSApp.terminate(nil); return }     // it quit while we were starting
+        guard let whatsApp = WhatsApp.app else { NSApp.terminate(nil); return }     // it quit while we were starting
+        // Watches the process itself: macOS doesn't always announce that WhatsApp has quit.
+        let exit = DispatchSource.makeProcessSource(identifier: whatsApp.processIdentifier, eventMask: .exit, queue: .main)
+        exit.setEventHandler { NSApp.terminate(nil) }
+        exit.resume()
+        whatsAppExit = exit
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         // Runs behind other apps too, because a call can come at any time.
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.look() }
