@@ -94,15 +94,8 @@ final class Habits {
     }
     func counted(_ c: Choice) -> Int { saved.choices?[c.rawValue] ?? 0 }
 
-    /// The same replies, your favourites first. One must lead by 3 taps to move, so the buttons don't jump about.
-    func order(_ replies: [String]) -> [String] {
-        var out = replies
-        for i in out.indices.dropFirst() {
-            var j = i
-            while j > 0, saved.replies[out[j], default: 0] >= saved.replies[out[j - 1], default: 0] + 3 { out.swapAt(j, j - 1); j -= 1 }
-        }
-        return out
-    }
+    /// How often you used a ready-made reply.
+    func uses(_ reply: String) -> Int { saved.replies[reply] ?? 0 }
 
     private func save() {
         guard let file else { return }

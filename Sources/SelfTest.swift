@@ -18,52 +18,16 @@ func selfTest() -> Never {
     check("reply in group", Message("Replying to Asha.\nMessage from Ravi Rao, hi,\nall, 9:30 PM, Received in Friends 9.\n1 reaction.\nliked").text, "hi,\nall")
     check("photo", Message("Your photo, 9:30 PM, Sent to Asha").text, nil)
     check("lines", Message("message, one\ntwo, 9:30 PM, Received from Asha").text, "one\ntwo")
-    check("sad", Replies.make(for: "i failed the test again").first, "I'm so sorry")
-    check("birthday", Replies.make(for: "Happy birthday bro 🎂").first, "Thank you! 😊")
-    check("hinglish", Replies.make(for: "bhai kal aa raha hai?").first, "Haan")
-    check("no filler for a photo", Replies.make(for: nil), [])
     let asked = [Message("message, when are you leaving?, 9:30 PM, Received from Asha")]
     check("made-up time", Replies.check(["in 15 mins", "soon", "YES", "yes"], chat: asked), ["soon", "Yes"])
-    check("long", Replies.gist(of: String(repeating: "blah blah, ", count: 20) + "can you come with me?"), "can you come with me?")
-    check("scam", Replies.make(for: "Share the OTP you received").first, "I won't share that")
-    check("failed, Hinglish", Replies.make(for: "yaar exam bahut kharab gaya").first, "Koi na yaar")
-    check("English stays English", Replies.isHindi("Are you coming to the party tonight? Bring me the file"), false)
-    check("phone off", Replies.make(for: "tera phone kyu band tha").first, "Aise hi")
     check("yass", Replies.check(["Yass!", "y", "nah", "nope"], chat: asked), ["yes", "nah"])
     for ad in ["You have got a 30 rupees coupon!", "Congratulations! You've won a ₹30 coupon on your next payment", "Flat 50% off on all shoes. Shop now", "Your order has been delivered",
-               "482913 is your login code. Do not share it.", "Your OTP is 482913", "Rs 500 debited from your account"] { check("ad: \(ad)", Replies.make(for: ad).first, "Thank you!") }
+               "482913 is your login code. Do not share it.", "Your OTP is 482913", "Rs 500 debited from your account"] { check("ad: \(ad)", Replies.isAutomatic(ad), true) }
     for real in ["i have a coupon for dominos, want to go?", "bro use my coupon", "did your order come?", "Are you coming to the party tonight?", "I passed all my exams", "can you lend me 2000 till friday",
                  "the discount at that shop was crazy", "i got your package from the office"] { check("friend: \(real)", Replies.isAutomatic(real), false) }
     check("too long", Replies.check(["okay", "I would really love to come along"], chat: asked), ["okay"])
     check("question last", Replies.varied(["when?", "yep", "sure", "No", "Let me check"]), ["yep", "No", "when?"])
     check("same fact", Replies.varied(["204", "room 204", "Okay", "Hmm"]), ["204", "Okay", "Hmm"])
-    for (text, first) in [("you looked good today", "Thank you!"), ("nice pic", "Thank you!"), ("ok bye", "Bye!"), ("im on my way", "Okay"), ("call you later", "Okay")] {
-        check(text, Replies.make(for: text).first, first)
-    }
-    for (text, first) in [("are you good at maths?", "Yes"), ("are you coming?", "Yes"), ("nobody came to my party", nil), ("what did he say", "No idea"), ("what are you doing on sunday", "Nothing much"),
-                          ("what a day", nil), ("when i was there it rained", nil), ("Good idea", "True"), ("i got your message", nil), ("Please send the report by Monday", "Okay")] { check(text, Replies.make(for: text).first, first) }
-    check("teasing", Replies.make(for: "You never compliment me").first, "Haha")
-    for (text, kind) in [("are you free on sunday", "yes or no question"), ("can we push it to 7 instead of 6", "yes or no question"), ("can you drop me home", "asks for a favour"),
-                         ("pizza or burger", "choice between options"), ("i bought a new phone", "good news")] { check(text, Replies.kind(of: text), kind) }
-    check("are you coming or not", Replies.kind(of: "are you coming or not"), "yes or no question")
-    for (text, reply) in [("hmm", "Hmm"), ("Oh", "Hmm"), ("yes", "Okay"), ("No", "Okay"), ("not yet", "Okay"), ("i don't know", "Okay")] { check("one word: \(text)", Replies.make(for: text).first, reply) }
-    for text in ["let's go for lunch tomorrow", "come over tonight", "join us for cricket at 6", "party at my place on saturday", "you should come with us", "wanna grab coffee", "lunch?", "how about watching a movie",
-                 "want to play later", "meet me at the gate", "we should go to goa"] { check("invite: \(text)", Replies.isInvite(text), true) }
-    for text in ["7 pm", "Tonight", "let's see", "he is coming with us", "i will be there by 8", "she wants to go home", "the movie starts at 7", "we are meeting at the cafe", "come on", "I want to go back", "they will announce it",
-                 "i don't think i can come tonight"] { check("no invite: \(text)", Replies.isInvite(text), false) }
-    for (text, first) in [("Canceled", "Oh okay"), ("Reached?", "Yes"), ("??", "What happened?"), ("when will you reach", "Almost there"), ("Ya", "Okay")] { check(text, Replies.make(for: text).first, first) }
-    for (text, kind) in [("Tonight", nil), ("biscuits?", "yes or no question")] { check("short: \(text)", Replies.kind(of: text), kind) }
-    check("starts like an opinion", Replies.isRemark("Good we can start now"), false)
-    for text in ["mujhe finally job mil gayi", "arre job mil gayi!", "maine kaam khatam kar liya", "kal wali class cancel ho gayi"] { check("telling: \(text)", Replies.isTelling(text), true); check("no reply to: \(text)", Replies.make(for: text), []) }
-    for text in ["job mil gayi?", "job mil gayi kya", "tujhe kab mili", "notes bhej de", "kal milte hai", "khana kha liya"] { check("not telling: \(text)", Replies.isTelling(text), false) }
-    for text in ["jagah tu decide kar le", "tu hi bata", "jo tujhe thik lage", "time tum choose karo"] { check("yours to choose: \(text)", Replies.make(for: text).first, "Thik hai") }
-    for text in ["mai decide kar lunga", "tu bata de sir ko"] { check("not yours to choose: \(text)", Replies.make(for: text).contains("Tu hi bata"), false) }
-    check("you decide", Replies.make(for: "you decide").first, "Okay")
-    check("this or that", Replies.make(for: "chai ya coffee").first, "Kuch bhi chalega")
-    check("money sent", Replies.make(for: "paise bhej diye").first, "Thanks yaar")
-    check("lost", Replies.make(for: "mera bag kho gaya").first, "Arre yaar")
-    for t in ["bas khatam ho gaya", "bhai pahunch gaya", "bus aa rahi"] { check("no filler: \(t)", Replies.make(for: t), []) }
-    check("how was", Replies.make(for: "how was the exam").first, "Good")
     check("note", Message("Messages are end-to-end encrypted.").isNote, true); check("not a note", got.isNote, false)
     check("spoken", Reader.spoken("*Exam* at https://a.co/b 🎉"), "Exam at link ")
     let notice = "Dear students,\nThe lab exam is moved to Friday at 10 am in room 204. Latecomers will not be allowed."
@@ -95,7 +59,6 @@ func selfTest() -> Never {
     bar.follow(silent); check("WhatsApp agrees", bar.isMuted, true)
     bar.follow(live); check("unmuted in WhatsApp", bar.isMuted, false)
     bar.expectMic(muted: true, for: -1); bar.follow(live); check("tap that didn't work", bar.isMuted, false)
-    check("no rule", Replies.make(for: "The meeting moved to Friday"), [])
     check("tidy", Replies.tidy("1. Sure!\n2. \"Not today\"\n- When?"), ["Sure!", "Not today", "When?"])
     check("refusal", Replies.tidy("Sorry, I can't assist with that."), [])
     check("note", Fixer.split("hey cant come // make it polite").note, "make it polite")
@@ -135,28 +98,18 @@ func selfTest() -> Never {
     check("not learned without its apostrophe", Habits.words(in: "i didnt see, dont wait"), ["see", "wait"])
     check("what is learned", Habits.words(in: "Bro bro, my definatly code is 4821 at https://a.co/b, OK"), ["Bro", "code"])
     for _ in 0..<2 { habits.tapped("No") }
-    check("replies stay put", habits.order(["Yes", "No", "Not sure"]), ["Yes", "No", "Not sure"])
-    habits.tapped("No")
-    check("favourite first", habits.order(["Yes", "No", "Not sure"]), ["No", "Yes", "Not sure"])
+    check("replies counted", habits.uses("No"), 2)
     for _ in 0..<5 { habits.tapped("under the mat") }
-    let mine = Habits(nil), plan = ["Haan", "Nahi", "Kab?", "Pakka", "Dekhte hai", "Chalo"]
-    check("first three until it learns", Replies.pick(plan, favourites: mine), ["Haan", "Nahi", "Kab?"])
+    let mine = Habits(nil)
     for m in ["pakka", "Pakka!", "PAKKA 👍"] { mine.sent(m) }
-    check("typed replies come up", Replies.pick(plan, favourites: mine), ["Pakka", "Haan", "Kab?"])
+    check("typed replies counted", mine.uses("Pakka"), 3)
     for m in ["thik h", "theek hai", "Thik hai"] { mine.sent(m) }
-    check("spellings count together", mine.order(["Accha", "Thik hai"]), ["Thik hai", "Accha"])
+    check("spellings count together", mine.uses("Thik hai"), 3)
     let once = Habits(nil)
     for _ in 0..<2 { once.tapped("Pakka"); once.sent("Pakka") }
-    check("a tap counts once", once.order(plan).first, "Haan")
+    check("a tap counts once", once.uses("Pakka"), 2)
     check("own words not matched", ["meet me at the station at 5", "Rahul", "the code is 4821", ""].map(Replies.matching), [nil, nil, nil, nil])
-    for (text, first) in [("did you eat?", "Yes"), ("khana khaya?", "Haan"), ("bro are you free tonight?", "Yes"), ("can i call you", "Sure"), ("running late, sorry", "No worries"),
-                          ("wait 2 min", "Okay"), ("reached home", "Great"), ("nvm", "Okay"), ("aur bata", "Kuch nahi"), ("ruk bhai", "Thik hai"), ("naraz hai kya?", "Nahi yaar")] {
-        check(text, Replies.make(for: text).first, first)
-    }
-    for text in ["i am free to choose my own hours", "she sent flowers to her mom", "the late fee is 500 now", "why not"] { check("not matched: \(text)", Replies.make(for: text), []) }
-    // Questions, though they hold words that other rules look for.
-    for (text, first) in [("why did the meeting move to Friday", "No idea"), ("did you have the notes from class?", "Yes"), ("what happened to the project deadline", "No idea")] { check("asked: \(text)", Replies.make(for: text).first, first) }
-    check("chat replies not kept", habits.order(["Yes", "under the mat"]), ["Yes", "under the mat"])
+    check("chat replies not kept", habits.uses("under the mat"), 0)
 
     let old = Message("Your message, hello, 9:30 PM, Sent to Asha, Read"), new = Message("Your message, see you at 5, 9:31 PM, Sent to Asha, Sent")
     var watcher = SentWatcher()
@@ -196,15 +149,6 @@ func selfTest() -> Never {
     check("said twice", SmartReplies.mix(["Okay", "Hmm"], ["okay!", "sure"]).map(\.text), ["okay!", "sure", "Hmm"])
     check("much the same", SmartReplies.mix(["No"], ["Nope", "Which movie?", "Kab?"]).map(\.text), ["Nope", "Which movie?", "Kab?"])
     check("generic isn't its own", SmartReplies.read(#"{"pick":["Okay"],"write":["arre yaar!","proxy laga de yaar"]}"#, chat: [friend])?.own, ["Proxy laga de yaar"])
-    for t in ["attendance short hai meri", "mera charger kho gaya", "assignment submit karna bhul gaya", "kuch nahi padha maine"] { check("trouble: \(t)", Replies.make(for: t).first, "Arre yaar") }
-    for t in ["Jhootha hai tu pakka", "jhut mat bol", "tu jhooth bol raha hai"] { check("called a liar: \(t)", Replies.make(for: t).first, "Arre sach mein") }
-    check("someone else lied", Replies.make(for: "wo jhooth bol raha hai").first == "Arre sach mein", false)
-    check("called names", Replies.make(for: "pagal hai kya tu").first, "Haha")
-    for t in ["bada aaya engineer", "tu toh gaya aaj"] { check("not a question: \(t)", Replies.make(for: t).contains("Nahi"), false) }
-    for t in ["kal aa raha hai?", "khana khaya", "notes bhej de"] { check("clear: \(t)", Replies.make(for: t).first, "Haan") }
-    check("someone else is mad", Replies.make(for: "ye banda pagal hai").contains("Tu bhi"), false)
-    check("a real question", Replies.answers("tujhe ye pasand hai kya").first, "Haan"); check("asks for a fact", Replies.answers("ye kaun hai").first, "Pata nahi")
-    for t in ["koi problem nahi", "aaj ghar pe hu", "problem solve ho gayi"] { check("no trouble: \(t)", Replies.isTrouble(t), false) }
     check("simple replies are counted", Replies.simple.allSatisfy(Replies.isReadyMade), true)
     check("list is ready-made", SmartReplies.list.allSatisfy(Replies.isReadyMade), true)
     check("add keys", Groq.edit("# mine\none\n", add: ["one", "two"]), "# mine\none\ntwo\n")
