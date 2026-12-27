@@ -40,7 +40,7 @@ Then open WhatsApp and [allow the app in System Settings](#install).
 or change. They are always the same three, so nothing is read or sent to choose them.
 
 **An AI button, if you want one.** Open WhatsApp Touch Bar from Spotlight, add a free
-[Groq](https://console.groq.com/keys) key and turn on the switch. You then get an **AI** button beside the replies. Tap it, and an
+[Groq](https://console.groq.com/keys) key and turn on the switch. You then get an **AI** button, a small sparkle, beside the replies. Tap it, and an
 open model picks from a list of common replies and writes some of its own, usually in about half a second.
 The window counts which kind you choose. Nothing is sent until you tap. [What is sent](#privacy)
 

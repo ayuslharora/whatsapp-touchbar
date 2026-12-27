@@ -112,7 +112,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
         ideaKeys = (0..<3).map { i in Pill("") { [unowned self] in if ideas.indices.contains(i) { take(i) } } }
         wordKeys = (0..<3).map { i in Pill("") { [unowned self] in if words.indices.contains(i) { accept(words[i]) } } }
-        ask = Pill("AI", symbol: "sparkles", quiet: true, width: 72) { [unowned self] in askGroq() }
+        ask = Pill("", symbol: "sparkles", quiet: true, width: 44) { [unowned self] in askGroq() }
         ask.setAccessibilityLabel("AI replies from Groq")
         ask.isHidden = true
         let three = NSStackView(views: ideaKeys); three.spacing = 8; three.distribution = .fillEqually
