@@ -166,8 +166,7 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 - The app itself goes online only for Groq: for Fix, for replies when you tap AI, for Short version, and to check your keys. It has no analytics and no account.
 - It doesn't save your messages. It reads what WhatsApp shows on screen, in memory only.
 - **It does save the words you use**, so it can suggest them: single words from messages you send, in
-  alphabetical order with a count. No sentences, chats, numbers, links or times. A short reply is
-  counted only if it matches one on the built-in list. With the AI button, it also counts how often you choose each kind. The file is `~/Library/Application Support/WhatsAppTouchBar/habits.json`. To make it
+  alphabetical order with a count. No sentences, chats, numbers, links or times. With the AI button, it also counts how often you choose each kind. The file is `~/Library/Application Support/WhatsAppTouchBar/habits.json`. To make it
   forget, quit WhatsApp and delete that file.
 - It looks at the newest few messages in the open chat, not your whole history.
 - While WhatsApp is in front, a key press tells it to look again. It ignores which key it was.

@@ -97,19 +97,6 @@ func selfTest() -> Never {
     for (typed, right) in [("cant", "can't"), ("wont", "won't"), ("im", "i'm"), ("thats", "that's")] { check(typed, short(typed).first, right) }
     check("not learned without its apostrophe", Habits.words(in: "i didnt see, dont wait"), ["see", "wait"])
     check("what is learned", Habits.words(in: "Bro bro, my definatly code is 4821 at https://a.co/b, OK"), ["Bro", "code"])
-    for _ in 0..<2 { habits.tapped("No") }
-    check("replies counted", habits.uses("No"), 2)
-    for _ in 0..<5 { habits.tapped("under the mat") }
-    let mine = Habits(nil)
-    for m in ["pakka", "Pakka!", "PAKKA 👍"] { mine.sent(m) }
-    check("typed replies counted", mine.uses("Pakka"), 3)
-    for m in ["thik h", "theek hai", "Thik hai"] { mine.sent(m) }
-    check("spellings count together", mine.uses("Thik hai"), 3)
-    let once = Habits(nil)
-    for _ in 0..<2 { once.tapped("Pakka"); once.sent("Pakka") }
-    check("a tap counts once", once.uses("Pakka"), 2)
-    check("own words not matched", ["meet me at the station at 5", "Rahul", "the code is 4821", ""].map(Replies.matching), [nil, nil, nil, nil])
-    check("chat replies not kept", habits.uses("under the mat"), 0)
 
     let old = Message("Your message, hello, 9:30 PM, Sent to Asha, Read"), new = Message("Your message, see you at 5, 9:31 PM, Sent to Asha, Sent")
     var watcher = SentWatcher()
@@ -149,8 +136,6 @@ func selfTest() -> Never {
     check("said twice", SmartReplies.mix(["Okay", "Hmm"], ["okay!", "sure"]).map(\.text), ["okay!", "sure", "Hmm"])
     check("much the same", SmartReplies.mix(["No"], ["Nope", "Which movie?", "Kab?"]).map(\.text), ["Nope", "Which movie?", "Kab?"])
     check("generic isn't its own", SmartReplies.read(#"{"pick":["Okay"],"write":["arre yaar!","proxy laga de yaar"]}"#, chat: [friend])?.own, ["Proxy laga de yaar"])
-    check("simple replies are counted", Replies.simple.allSatisfy(Replies.isReadyMade), true)
-    check("list is ready-made", SmartReplies.list.allSatisfy(Replies.isReadyMade), true)
     check("add keys", Groq.edit("# mine\none\n", add: ["one", "two"]), "# mine\none\ntwo\n")
     check("remove a key", Groq.edit("# mine\none\ntwo\n", remove: "one"), "# mine\ntwo\n")
     check("pasted keys", Settings.keys(in: "gsk_aaaaaaaaaaaaaaaaaaaa, gsk_bbbbbbbbbbbbbbbbbbbb\nhello"), ["gsk_aaaaaaaaaaaaaaaaaaaa", "gsk_bbbbbbbbbbbbbbbbbbbb"])

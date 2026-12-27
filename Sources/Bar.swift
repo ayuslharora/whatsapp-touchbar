@@ -2,12 +2,13 @@ import AppKit
 
 final class Pill: NSButton {
     private let handler: () -> Void
-    private let tint: NSColor, ink: NSColor
-    /// `quiet` is for buttons you rarely need: darker, with a grey sign.
-    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, ink: NSColor? = nil, quiet: Bool = false, width: CGFloat? = nil, handler: @escaping () -> Void) {
+    private let tint: NSColor, ink: NSColor, sign: NSColor?
+    /// `quiet` is for buttons you rarely need: darker, with a grey sign. `sign` colours only the symbol.
+    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, ink: NSColor? = nil, sign: NSColor? = nil, quiet: Bool = false, width: CGFloat? = nil, handler: @escaping () -> Void) {
         self.handler = handler
         self.tint = tint ?? NSColor(white: quiet ? 0.13 : 0.22, alpha: 1)
         self.ink = ink ?? (quiet ? NSColor(white: 0.68, alpha: 1) : .white)
+        self.sign = sign
         super.init(frame: .zero)
         bezelStyle = .rounded; imageHugsTitle = true
         target = self; action = #selector(fire)
@@ -25,7 +26,7 @@ final class Pill: NSButton {
         attributedTitle = NSAttributedString(string: title, attributes: [
             .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: ink])
         image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: title) }?
-            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [ink])))
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [on ? ink : sign ?? ink])))
         imagePosition = image == nil ? .noImage : title.isEmpty ? .imageOnly : .imageLeading
     }
 }
@@ -112,7 +113,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
         ideaKeys = (0..<3).map { i in Pill("") { [unowned self] in if ideas.indices.contains(i) { take(i) } } }
         wordKeys = (0..<3).map { i in Pill("") { [unowned self] in if words.indices.contains(i) { accept(words[i]) } } }
-        ask = Pill("AI", symbol: "cloud.fill", width: 68) { [unowned self] in askGroq() }
+        ask = Pill("AI", symbol: "sparkles", tint: Magic.leaf, sign: Magic.mint, width: 72) { [unowned self] in askGroq() }
         ask.setAccessibilityLabel("AI replies from Groq")
         ask.isHidden = true
         let three = NSStackView(views: ideaKeys); three.spacing = 8; three.distribution = .fillEqually
@@ -273,7 +274,6 @@ final class Bar: NSObject, NSTouchBarDelegate {
         if readOnly { draft = ""; fixed = nil; choosing = false; thinking = false; ideasFor = nil; layOut(); return }
         draft = now.draft ?? ""
         if now.draft != nil, let text = sent.see(draft: draft, newest: now.recent.last) {
-            Habits.shared.sent(text)
             if !sources.isEmpty, !chose { chose = true; Habits.shared.count(.own) }
             DispatchQueue.global(qos: .utility).async {
                 let words = Habits.words(in: text)
@@ -413,11 +413,8 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private func choose(_ ids: [String], in menu: String, fail: String) { run { WhatsApp.choose(ids, in: menu) ? nil : fail } }
 
     private func take(_ i: Int) {
-        let reply = ideas[i]
-        put(reply)
-        guard sources.indices.contains(i) else { Habits.shared.tapped(reply); return }
-        if sources[i] == .list { Habits.shared.tapped(Replies.matching(reply) ?? reply) }
-        if !chose { chose = true; Habits.shared.count(sources[i] == .list ? .listTaken : .groqTaken) }
+        put(ideas[i])
+        if sources.indices.contains(i), !chose { chose = true; Habits.shared.count(sources[i] == .list ? .listTaken : .groqTaken) }
     }
 
     /// A reply idea goes in the message box, for you to send or change.
@@ -517,21 +514,14 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "writing": draft = "x"; label(wordKeys, ["tomorrow", "today", "tonight"])
         case "styles": draft = "x"; choosing = true
         case "thinking": thinking = true
-        case "replies":
-            thinking = true; label(ideaKeys, [])
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
-                thinking = false; ideas = Replies.simple; label(ideaKeys, ideas); layOut()
-            }
         case "ask": ask.isHidden = false; ideas = ["Thik hai", "Tu hi bata", "Kuch bhi chalega"]; label(ideaKeys, ideas)
-        case "askonly": ask.isHidden = false; label(ideaKeys, [])
         case "readonly": readOnly = true
         case "muting": readOnly = true; panel = .muting
         case "summary": readOnly = true; panel = .summary; summary.stringValue = "Lab exam moved to Friday 10 am, room 204. Bring your record book"
         case "fixing": draft = "x"; working = true; magic.start("bro i was thinking we should do the goa trip in january only")
-        case "finish", "finishlong":
-            let more = name == "finish" ? "" : " and please tell to everyone in the group also because they are asking me since morning about the hotel and the train tickets"
-            let old = "bro i was thinking that we should go to goa in january only, what you say" + more
-            let new = "bro i was thinking we should go to goa in january only, what do you say" + more.replacingOccurrences(of: "tell to", with: "tell")
+        case "finish":
+            let old = "bro i was thinking that we should go to goa in january only, what you say"
+            let new = "bro i was thinking we should go to goa in january only, what do you say"
             draft = "x"; working = true
             magic.start(old)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in

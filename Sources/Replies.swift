@@ -4,10 +4,6 @@ import Foundation
 enum Replies {
     /// What the bar shows for every new message, until you tap the AI button.
     static let simple = ["Yes", "No", "I see"]
-    /// Never offered, but known, so that your own short replies are counted.
-    private static let filler = ["Yes", "No", "I see", "Okay", "Why?", "Nice", "Idk", "What?", "Good", "Got it", "Cool", "Alright", "Noted", "Haha", "Yeah", "Same", "True", "Right",
-                                 "Accha", "Thik hai", "Phir?", "Hmm", "Haan", "Theek hai ji", "Sahi hai"]
-
     /// Coupons, offers, delivery updates and the like. They aren't sent to Groq, which treats them as a friend's news.
     static func isAutomatic(_ text: String) -> Bool {
         func has(_ p: String) -> Bool { text.range(of: p, options: [.regularExpression, .caseInsensitive]) != nil }
@@ -23,34 +19,8 @@ enum Replies {
             && has(#"\b(you|your|you've|get|won|earned|unlocked|congratulations|congrats|avail|redeem|claim)\b"#) && has(#"₹|\brs\.?\b|\binr\b|rupee|\d"#)
     }
 
-    /// The ready-made reply that says the same as what you typed, whatever the capitals, emoji or spelling.
-    static func matching(_ typed: String) -> String? { typed.count > 30 ? nil : bySound[plain(typed)] }
-
-    private static let bySound: [String: String] = {
-        var out: [String: String] = [:]
-        // A reply without emoji wins, as that is what was typed.
-        for r in readyMade.sorted(by: { ($0.count, $0) < ($1.count, $1) }) where !plain(r).isEmpty && out[plain(r)] == nil { out[plain(r)] = r }
-        return out
-    }()
-
-    private static let spellings = [
-        "ok": "okay", "okk": "okay", "okayy": "okay", "k": "okay", "kk": "okay", "haa": "haan", "ha": "haan", "han": "haan", "hn": "haan", "hanji": "haan",
-        "nhi": "nahi", "nahin": "nahi", "nai": "nahi", "ni": "nahi", "theek": "thik", "thk": "thik", "tik": "thik", "h": "hai", "he": "hai", "acha": "accha", "achha": "accha", "achaa": "accha",
-        "yess": "yes", "ys": "yes", "yea": "yeah", "yep": "yeah", "yup": "yeah", "noo": "no", "thanku": "thank you", "thankyou": "thank you", "thnx": "thanks", "thx": "thanks",
-        "kch": "kuch", "u": "you", "minute": "min", "mai": "mein", "me": "mein", "badiya": "badhiya", "hm": "hmm", "hmmm": "hmm", "gud": "good", "nyt": "night",
-    ]
-    private static func plain(_ s: String) -> String {
-        s.lowercased().replacingOccurrences(of: "[’']", with: "", options: .regularExpression).split { !$0.isLetter && !$0.isNumber }
-            .map { spellings[String($0)] ?? String($0) }.joined(separator: " ")
-    }
-
-    private static let readyMade = Set(SmartReplies.list + filler + simple)
-
-    /// Whether a reply comes from the lists here, so it holds nothing from the chat.
-    static func isReadyMade(_ reply: String) -> Bool { readyMade.contains(reply) }
-
     /// Throws out replies that shout, make up numbers, repeat the chat or hit the wrong tone.
-    static func check(_ lines: [String], chat: [Message], keepYaar: Bool = false) -> [String] {
+    static func check(_ lines: [String], chat: [Message]) -> [String] {
         let said = chat.compactMap(\.text).joined(separator: " ").lowercased()
         func numbers(_ s: String) -> [String] { s.split { !$0.isNumber }.map(String.init) }
         let known = Set(numbers(said)), shouts = chat.contains { $0.mine && ($0.text.map(isShouting) ?? false) }
@@ -58,8 +28,6 @@ enum Replies {
         for line in tidy(lines.map { $0.replacingOccurrences(of: #"^(Me|Friend|likely|other|question): "#, with: "", options: .regularExpression) }.joined(separator: "\n")) {
             var t = line.lowercased() == "y" ? "yes" : line
             if t.range(of: #"^ya+s{2,}\W*$"#, options: [.regularExpression, .caseInsensitive]) != nil { continue }
-            // "bro, why?" three times over reads like a robot.
-            if !keepYaar { t = t.replacingOccurrences(of: #"^(bro|bhai|yaar|dude|man)\b[\s,]+|[\s,]+(bro|bhai|yaar|dude)(?=\W*$)"#, with: "", options: [.regularExpression, .caseInsensitive]) }
             if t.range(of: #"^(meh|brb|oops|wha|w/u|huh|idk|yas|y)\W*$"#, options: [.regularExpression, .caseInsensitive]) != nil { continue }
             if isShouting(t), !shouts { t = t.prefix(1) + t.dropFirst().lowercased() }
             let bare = t.lowercased().filter { $0.isLetter || $0.isNumber }

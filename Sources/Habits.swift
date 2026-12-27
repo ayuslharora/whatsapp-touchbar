@@ -1,15 +1,14 @@
 import AppKit
 
-/// The words and ready-made replies you use most. Kept in one file on this Mac: single words in alphabetical
+/// The words you use most. Kept in one file on this Mac: single words in alphabetical
 /// order with how often you used them, never a message, a chat or a time.
 final class Habits {
     static let shared = Habits(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
         .appendingPathComponent("WhatsAppTouchBar/habits.json"))
 
     struct Word: Codable { var shown: String, count: Int }
-    private struct Saved: Codable { var words: [String: Word] = [:], replies: [String: Int] = [:], choices: [String: Int]? }
+    private struct Saved: Codable { var words: [String: Word] = [:], choices: [String: Int]? }
     private var saved = Saved()
-    private var justTapped: String?
     private let file: URL?
     private static let most = 2000
 
@@ -64,26 +63,6 @@ final class Habits {
 
     func knows(_ word: String) -> Bool { (saved.words[word.lowercased()]?.count ?? 0) > 2 }
 
-    // MARK: replies
-
-    /// Only ready-made replies are counted. One written for a chat may hold something from it.
-    func tapped(_ reply: String) {
-        guard Replies.isReadyMade(reply) else { return }
-        saved.replies[reply, default: 0] += 1
-        // Halved now and then, so that a new favourite can overtake an old one.
-        if saved.replies[reply, default: 0] > 60 { saved.replies = saved.replies.compactMapValues { $0 > 1 ? $0 / 2 : nil } }
-        justTapped = reply
-        save()
-    }
-
-    /// A message you sent. When it says the same as a ready-made reply, that reply is counted; anything else is
-    /// forgotten here. A reply you tapped was already counted.
-    func sent(_ message: String) {
-        defer { justTapped = nil }
-        guard let reply = Replies.matching(message), justTapped.flatMap(Replies.matching) != reply else { return }
-        tapped(reply)
-    }
-
     // MARK: the list against Groq. Only counts, never a message or a reply.
 
     enum Choice: String { case listShown, listTaken, groqShown, groqTaken, own }
@@ -93,9 +72,6 @@ final class Habits {
         save()
     }
     func counted(_ c: Choice) -> Int { saved.choices?[c.rawValue] ?? 0 }
-
-    /// How often you used a ready-made reply.
-    func uses(_ reply: String) -> Int { saved.replies[reply] ?? 0 }
 
     private func save() {
         guard let file else { return }

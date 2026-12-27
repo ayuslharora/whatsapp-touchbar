@@ -150,39 +150,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ note: Notification) { bar.leave(); if up { Presenter.dismiss(bar.touchBar) } }
 }
 
-if CommandLine.arguments.contains("--check") {      // finds every command, presses nothing
-    let start = Date()
-    for (menu, ids) in [("Chat", ["scrollChatToBottom"]), 
-                        ("Call", ["mute_microphone", "turn_off_camera", "start_screen_sharing", "end_call"])] {
-        let all = WhatsApp.commands(in: menu)
-        for id in ids { print(menu, id, all.first { $0.id == id }.map { $0.enabled ? "on" : "off" } ?? "MISSING") }
-    }
-    print("in a call:", WhatsApp.call() != nil, "| took", Int(Date().timeIntervalSince(start) * 1000), "ms")
-    exit(0)
-}
-if CommandLine.arguments.contains("--try-delete") {      // opens the delete question, then cancels; deletes nothing
-    let t = Date(), problem = WhatsApp.openDeleteChoice(), q = WhatsApp.deleteQuestion()
-    print("problem:", problem ?? "none", "| asked:", q != nil, "| for everyone offered:", q?.forEveryone ?? false, "|", Int(Date().timeIntervalSince(t) * 1000), "ms")
-    if CommandLine.arguments.contains("--hold") { sleep(2) }
-    print("cancelled:", WhatsApp.answerDelete("cancel"), "| message box back:", WhatsApp.draft() != nil)
-    exit(0)
-}
-if CommandLine.arguments.contains("--time") {                  // how long one look takes; prints no text
-    for _ in 0..<3 {
-        let t = Date(); _ = WhatsApp.call(); let d = WhatsApp.draft(); let b = WhatsApp.bubbles()
-        print("chat open:", d != nil, "| messages:", b.count, "| readable:", b.filter { $0.message.text != nil }.count, "| mine:", b.filter(\.message.mine).count, "|", Int(Date().timeIntervalSince(t) * 1000), "ms")
-    }
-    let t = Date(); for _ in 0..<10 { _ = WhatsApp.call() }
-    print("one look at the call:", Int(Date().timeIntervalSince(t) * 100), "ms")
-    exit(0)
-}
-if CommandLine.arguments.contains("--wait-readonly") {         // waits for a chat you can't write in; prints no text
-    for _ in 0..<280 {
-        if !WhatsApp.bubbles().isEmpty, WhatsApp.draft() == nil { usleep(700_000); if !WhatsApp.bubbles().isEmpty, WhatsApp.draft() == nil { print("read-only chat seen: no message box found"); exit(0) } }
-        sleep(2)
-    }
-    print("no read-only chat opened"); exit(1)
-}
 if CommandLine.arguments.contains("--selftest") { selfTest() }
 if !CommandLine.arguments.contains("--preview") {
     guard WhatsApp.app != nil || AppDelegate.byHand else { exit(0) }

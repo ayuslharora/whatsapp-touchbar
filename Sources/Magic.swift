@@ -8,7 +8,9 @@ final class Magic: NSView {
     enum Style { case fixing, thinking, ringing }
     private let style: Style, width: CGFloat
     private static let green = NSColor(red: 0.20, green: 0.83, blue: 0.50, alpha: 1)
-    private static let mint = NSColor(red: 0.72, green: 1.0, blue: 0.86, alpha: 1)
+    static let mint = NSColor(red: 0.72, green: 1.0, blue: 0.86, alpha: 1)
+    /// Behind the AI button and the bubble that thinks of its replies.
+    static let leaf = NSColor(red: 0.07, green: 0.42, blue: 0.27, alpha: 1)
     private static let textStart: CGFloat = 44
     private static let font = NSFont.systemFont(ofSize: 15, weight: .medium), dim = NSColor(white: 0.45, alpha: 1)
     /// How long the last step takes, from the first word to handing over the buttons.
@@ -203,7 +205,7 @@ final class Magic: NSView {
         shape.addRoundedRect(in: CGRect(x: 0, y: 3, width: 32, height: 19), cornerWidth: 9.5, cornerHeight: 9.5)
         shape.move(to: CGPoint(x: 2, y: 10)); shape.addQuadCurve(to: CGPoint(x: -1, y: 1), control: CGPoint(x: 2.5, y: 4))      // its tail
         shape.addQuadCurve(to: CGPoint(x: 11, y: 4), control: CGPoint(x: 5, y: 1)); shape.closeSubpath()
-        bubble.path = shape; bubble.fillColor = NSColor(red: 0.07, green: 0.42, blue: 0.27, alpha: 1).cgColor
+        bubble.path = shape; bubble.fillColor = Magic.leaf.cgColor
         bubble.bounds = CGRect(x: 0, y: 0, width: 32, height: 22); bubble.anchorPoint = CGPoint(x: 0.1, y: 0.1); bubble.position = CGPoint(x: 5.2, y: 5.2)
         let pop = CAKeyframeAnimation(keyPath: "transform.scale")
         pop.values = [0.2, 1.1, 1]; pop.keyTimes = [0, 0.65, 1]; pop.duration = 0.3

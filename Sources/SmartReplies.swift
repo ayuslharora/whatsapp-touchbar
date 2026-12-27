@@ -86,7 +86,7 @@ enum SmartReplies {
         guard let from = answer.firstIndex(of: "{"), let to = answer.lastIndex(of: "}"), from < to,
               let a = try? JSONDecoder().decode(Answer.self, from: Data(answer[from...to].utf8)) else { return nil }
         let picks = (a.pick ?? []).compactMap { p in list.first { $0.caseInsensitiveCompare(p.trimmingCharacters(in: .whitespaces)) == .orderedSame } }
-        let own = Replies.check((a.write ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.contains("(") && $0.count <= 32 }, chat: chat, keepYaar: true)
+        let own = Replies.check((a.write ?? []).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.contains("(") && $0.count <= 32 }, chat: chat)
             .filter { o in !list.contains { bare($0) == bare(o) } }          // that would be a pick, not its own
         guard !picks.isEmpty || !own.isEmpty else { return nil }
         // Written the way you write: "ok" and not "Ok".
