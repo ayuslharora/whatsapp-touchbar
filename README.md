@@ -4,7 +4,7 @@
   <img alt="macOS 26+" src="https://img.shields.io/badge/macOS-26%2B-141413">
   <img alt="Touch Bar MacBook Pro" src="https://img.shields.io/badge/Touch%20Bar-MacBook%20Pro-141413">
   <img alt="Swift, no dependencies" src="https://img.shields.io/badge/Swift-no%20dependencies-2f8f5b">
-  <img alt="Suggested replies are made on your Mac" src="https://img.shields.io/badge/replies-made%20on%20your%20Mac-2f8f5b">
+  <img alt="AI only when you tap" src="https://img.shields.io/badge/AI-only%20when%20you%20tap-2f8f5b">
   <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-141413">
 </p>
 
@@ -36,19 +36,13 @@ Then open WhatsApp and [allow the app in System Settings](#install).
 
 ### Suggested replies
 
-![Suggested replies: Thank you, Thanks, Means a lot](docs/replies.png)
-
-Up to three short answers to the newest message. A tap puts one in the message box, for you to send
-or change. If nothing fits, none are shown. They come from a built-in list and from Apple's on-device model, so **your chats aren't
-sent anywhere to make them**.
+**Yes**, **No** and **I see** are there for every new message. A tap puts one in the message box, for you to send
+or change. They are always the same three, so nothing is read or sent to choose them.
 
 **An AI button, if you want one.** Open WhatsApp Touch Bar from Spotlight, add a free
 [Groq](https://console.groq.com/keys) key and turn on the switch. One-to-one chats then get an **AI** button beside the replies. Tap it, and an
 open model picks from a list of common replies and writes some of its own, usually in about half a second.
 The window counts which kind you choose. Nothing is sent until you tap. [What is sent](#privacy)
-
-**They get closer to what you'd say.** Each kind of message has more replies than fit on the bar. The
-ones you tap, or type yourself, move to the front: send "gn" a few times and "Gn" is offered at night.
 
 ### Words as you type
 
@@ -101,7 +95,8 @@ choose **For me** or **For everyone**.
 ![Read aloud, Short version and Mute, then a one-line summary, then the choice of how long to mute](docs/announcements.png)
 
 - **Read aloud** speaks the newest announcement with a voice on your Mac.
-- **Short version** gives you its main point in one line, made on your Mac.
+- **Short version** gives you its main point in one line. With the AI switch on, an open model on Groq writes it.
+  Otherwise it shows the announcement's own key line, such as the one with the day or time.
 - **Mute** silences the group for 8 hours, a week or always.
 
 ## What you need
@@ -110,11 +105,11 @@ choose **For me** or **For everyone**.
 - **WhatsApp for Mac**, set to English. The app finds buttons and messages by their English names.
 - Apple's **Command Line Tools** for macOS 26, because the app is built on your Mac: `xcode-select --install`.
 
-Two features need a little more:
+Some features need a little more:
 
 | For | You need | Without it |
 |---|---|---|
-| Replies that fit any message, and better summaries | Apple silicon with **Apple Intelligence** on | Replies from the built-in list, and the announcement's own words |
+| AI replies, and better summaries | A free **Groq** key, and the switch turned on | Yes, No and I see, and the announcement's own words |
 | Fix | **Claude Code**, signed in, which counts towards your Claude usage. Or a free **Groq** key | Everything else works |
 
 ## Install
@@ -162,12 +157,13 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 
 | What | Where it goes |
 |---|---|
-| Suggested replies, words, summaries | Stay on your Mac |
+| Yes, No and I see, and words as you type | Stay on your Mac |
 | **The AI button** (off at first) | **The last 6 messages of the open one-to-one chat go to Groq**, only when you tap it. The sender's name isn't added, but names inside a message are sent. Links, email addresses and numbers of 4 or more digits are taken out, and so are messages that mention passwords or codes. Groups are never sent |
+| **Short version** | With the AI switch on, **that one announcement goes to Groq**, only when you tap. The same things are taken out, and one that mentions passwords or codes is never sent. With the switch off, it stays on your Mac |
 | **Fix** | **Your draft and your note go to Anthropic**, through your own Claude Code, only when you use Fix. **If you added a Groq key, they go to Groq**, and to Anthropic only if Groq fails. The rest of the chat is never included |
 | Read aloud | The Mac's own `say`. If you have a command at `~/.local/bin/speak`, it gets the text instead |
 
-- The app itself goes online only for Groq: for Fix, for replies when you tap AI, and to check your keys. It has no analytics and no account.
+- The app itself goes online only for Groq: for Fix, for replies when you tap AI, for Short version, and to check your keys. It has no analytics and no account.
 - It doesn't save your messages. It reads what WhatsApp shows on screen, in memory only.
 - **It does save the words you use**, so it can suggest them: single words from messages you send, in
   alphabetical order with a count. No sentences, chats, numbers, links or times. A short reply is

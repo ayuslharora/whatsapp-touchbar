@@ -67,7 +67,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private var read: Pill!
     private enum Panel { case none, muting, summing, summary }
     private var readOnly = false, panel = Panel.none, announcement: Message?
-    private var thinking = false                    // the Mac's AI is busy with reply ideas
+    private var thinking = false                    // Groq is busy with reply ideas
     private var ideaKeys: [Pill] = [], wordKeys: [Pill] = []
     private let notice = NSTextField(labelWithString: "")
     private var mute: Pill!, camera: Pill!, share: Pill!
@@ -368,21 +368,11 @@ final class Bar: NSObject, NSTouchBarDelegate {
         guard key != ideasFor else { return }
         ideasFor = key; sources = []; chose = false
         thinking = false
-        func show(_ r: [String]) { ideas = Replies.pick(r, favourites: .shared); label(ideaKeys, ideas) }
-        guard let last, !last.mine, !last.deleted, !last.isNote else { show([]); return }
-        if let r = Replies.instant(for: last.text) { show(r); return }
-        show([])
-        thinking = true         // say so, rather than show a guess that then changes
-        Task { @MainActor [weak self] in
-            let r = await Replies.fromMac(recent)
-            guard let self, self.ideasFor == key else { return }
-            self.thinking = false
-            show(r)
-            self.layOut()
-        }
+        ideas = last.map { !$0.mine && !$0.deleted && !$0.isNote } == true ? Replies.simple : []
+        label(ideaKeys, ideas)
     }
 
-    /// The AI button. This is the only place that sends messages from a chat to Groq.
+    /// The AI button. Only this and Short version send messages from a chat to Groq, each when you tap it.
     private func askGroq() {
         guard allowed(), !thinking, let key = ideasFor, SmartReplies.isOn, let last = chat.last, last.label == key, SmartReplies.suits(last) else { return }
         let recent = chat
@@ -530,7 +520,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "replies":
             thinking = true; label(ideaKeys, [])
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
-                thinking = false; ideas = Array(Replies.instant(for: "happy birthday")!.prefix(3)); label(ideaKeys, ideas); layOut()
+                thinking = false; ideas = Replies.simple; label(ideaKeys, ideas); layOut()
             }
         case "ask": ask.isHidden = false; ideas = ["Thik hai", "Tu hi bata", "Kuch bhi chalega"]; label(ideaKeys, ideas)
         case "askonly": ask.isHidden = false; label(ideaKeys, [])
@@ -554,7 +544,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         case "reading": readOnly = true; read.show("Stop", "stop.fill", on: true)
         case "deleting": question = .init(forEveryone: true)
         case "ringing": ring("Asha Rao, voice call")
-        default: ideas = Array(Replies.instant(for: "happy birthday")!.prefix(3)); label(ideaKeys, ideas)
+        default: ideas = Replies.simple; label(ideaKeys, ideas)
         }
         layOut()
     }
