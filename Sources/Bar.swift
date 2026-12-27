@@ -2,13 +2,12 @@ import AppKit
 
 final class Pill: NSButton {
     private let handler: () -> Void
-    private let tint: NSColor, ink: NSColor, sign: NSColor?
-    /// `quiet` is for buttons you rarely need: darker, with a grey sign. `sign` colours only the symbol.
-    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, ink: NSColor? = nil, sign: NSColor? = nil, quiet: Bool = false, width: CGFloat? = nil, handler: @escaping () -> Void) {
+    private let tint: NSColor, ink: NSColor
+    /// `quiet` is for buttons you rarely need: darker, with a grey sign.
+    init(_ title: String, symbol: String? = nil, tint: NSColor? = nil, ink: NSColor? = nil, quiet: Bool = false, width: CGFloat? = nil, handler: @escaping () -> Void) {
         self.handler = handler
         self.tint = tint ?? NSColor(white: quiet ? 0.13 : 0.22, alpha: 1)
         self.ink = ink ?? (quiet ? NSColor(white: 0.68, alpha: 1) : .white)
-        self.sign = sign
         super.init(frame: .zero)
         bezelStyle = .rounded; imageHugsTitle = true
         target = self; action = #selector(fire)
@@ -26,7 +25,7 @@ final class Pill: NSButton {
         attributedTitle = NSAttributedString(string: title, attributes: [
             .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: ink])
         image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: title) }?
-            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [on ? ink : sign ?? ink])))
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [ink])))
         imagePosition = image == nil ? .noImage : title.isEmpty ? .imageOnly : .imageLeading
     }
 }
@@ -113,7 +112,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         }
         ideaKeys = (0..<3).map { i in Pill("") { [unowned self] in if ideas.indices.contains(i) { take(i) } } }
         wordKeys = (0..<3).map { i in Pill("") { [unowned self] in if words.indices.contains(i) { accept(words[i]) } } }
-        ask = Pill("AI", symbol: "sparkles", tint: Magic.leaf, sign: Magic.mint, width: 72) { [unowned self] in askGroq() }
+        ask = Pill("AI", symbol: "sparkles", quiet: true, width: 72) { [unowned self] in askGroq() }
         ask.setAccessibilityLabel("AI replies from Groq")
         ask.isHidden = true
         let three = NSStackView(views: ideaKeys); three.spacing = 8; three.distribution = .fillEqually

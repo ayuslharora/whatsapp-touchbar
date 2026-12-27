@@ -40,7 +40,7 @@ Then open WhatsApp and [allow the app in System Settings](#install).
 or change. They are always the same three, so nothing is read or sent to choose them.
 
 **An AI button, if you want one.** Open WhatsApp Touch Bar from Spotlight, add a free
-[Groq](https://console.groq.com/keys) key and turn on the switch. One-to-one chats then get an **AI** button beside the replies. Tap it, and an
+[Groq](https://console.groq.com/keys) key and turn on the switch. You then get an **AI** button beside the replies. Tap it, and an
 open model picks from a list of common replies and writes some of its own, usually in about half a second.
 The window counts which kind you choose. Nothing is sent until you tap. [What is sent](#privacy)
 
@@ -158,7 +158,7 @@ tccutil reset Accessibility dev.local.WhatsAppTouchBar
 | What | Where it goes |
 |---|---|
 | Yes, No and I see, and words as you type | Stay on your Mac |
-| **The AI button** (off at first) | **The last 6 messages of the open one-to-one chat go to Groq**, only when you tap it. The sender's name isn't added, but names inside a message are sent. Links, email addresses and numbers of 4 or more digits are taken out, and so are messages that mention passwords or codes. Groups are never sent |
+| **The AI button** (off at first) | **The last 6 messages of the open chat go to Groq, groups included**, only when you tap it. The senders' names aren't added, but names inside a message are sent. Links, email addresses and numbers of 4 or more digits are taken out, and so are messages that mention passwords or codes. |
 | **Short version** | With the AI switch on, **that one announcement goes to Groq**, only when you tap. The same things are taken out, and one that mentions passwords or codes is never sent. With the switch off, it stays on your Mac |
 | **Fix** | **Your draft and your note go to Anthropic**, through your own Claude Code, only when you use Fix. **If you added a Groq key, they go to Groq**, and to Anthropic only if Groq fails. The rest of the chat is never included |
 | Read aloud | The Mac's own `say`. If you have a command at `~/.local/bin/speak`, it gets the text instead |

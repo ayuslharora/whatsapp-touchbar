@@ -12,11 +12,10 @@ struct Message: Equatable {
     /// Something WhatsApp itself says in the chat, such as the encryption notice: it has no time or sender.
     var isNote: Bool { label.range(of: #"\d{1,2}:\d{2}"#, options: .regularExpression) == nil }
 
-    /// From a one-to-one chat. In a group WhatsApp says "Received in" instead. When unsure, it isn't.
-    var isPrivate: Bool {
-        label.range(of: #"\d{1,2}:\d{2}(?:[\s\u{202F}]?[AaPp]\.?[Mm]\.?)?, Received from [^\n]+"#, options: .regularExpression) != nil
-            && label.range(of: #"(?i)^(?:[^\n]{1,200}\.\n){0,3}(?:message|photo) from "#, options: .regularExpression) == nil
-            && label.range(of: #"\d{1,2}:\d{2}(?:[\s\u{202F}]?[AaPp]\.?[Mm]\.?)?, Received in "#, options: .regularExpression) == nil
+    /// Who wrote it, in a group. Nil in a one-to-one chat, and when WhatsApp doesn't say. Never sent anywhere.
+    var sender: String? {
+        guard !mine, let r = label.range(of: #"(?i)^(?:[^\n]{1,200}\.\n){0,3}(?:message|photo) from [^,\n]+"#, options: .regularExpression) else { return nil }
+        return label[r].range(of: " from ", options: [.caseInsensitive, .backwards]).map { String(label[$0.upperBound..<r.upperBound]) }
     }
 
     init(_ label: String) {

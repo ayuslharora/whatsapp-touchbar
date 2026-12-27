@@ -45,7 +45,7 @@ final class Settings: NSObject, NSWindowDelegate {
 
         let all = NSStackView(views: [
             head,
-            text("This adds an AI button beside Yes, No and I see in one-to-one chats. Only when you tap it, the last 6 messages go to Groq, without the sender's name. In groups where only admins can write, tapping Short version sends that one announcement. Links, long numbers and messages about passwords are left out.", 12, dim: true),
+            text("This adds an AI button beside Yes, No and I see, in groups too. Only when you tap it, the last 6 messages go to Groq, without the senders' names. In groups where only admins can write, tapping Short version sends that one announcement. Links, long numbers and messages about passwords are left out.", 12, dim: true),
             text("Groq keys", 14, .semibold), rows, entry, note,
             text("Tried from the top. If one reaches its limit, the next is used. Groq sets its limits per account, so extra keys from the same account may not add more. Fix uses these keys too.", 12, dim: true),
             text("Which AI replies you choose", 14, .semibold), score])

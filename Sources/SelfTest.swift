@@ -119,9 +119,12 @@ func selfTest() -> Never {
     check("long line fits", long.size().width <= 600 && long.size().width > 560 && long.string.hasSuffix("…"), true)
     check("short line untouched", Magic.fit(NSAttributedString(string: "hello", attributes: font), in: 600).string, "hello")
     let friend = Message("message, kal ka plan?, 9:30 PM, Received from Asha")
-    check("one-to-one", friend.isPrivate, true)
-    for l in ["message from Ravi, hi all, 21:30, Received in Friends", "message, hi, 21:30, Received in Friends", "Your message, hi, 9:30 PM, Sent to Asha, Read", "Messages are encrypted", "Replying to Asha.\nMessage from Ravi Rao, hi, 9:30 PM, Received in Friends 9.",
-              "message, he said 9:30 PM, Received from Asha, 21:30, Received in Friends"] { check("not one-to-one: \(l)", Message(l).isPrivate, false) }
+    func group(_ who: String, _ text: String) -> Message { Message("message from \(who), \(text), 9:30 PM, Received in Friends") }
+    check("sender", group("Ravi Rao", "news from home, all good").sender, "Ravi Rao"); check("no sender", friend.sender, nil)
+    check("sender of a reply", Message("Replying to Asha.\nMessage from Ravi Rao, hi, 9:30 PM, Received in Friends 9.").sender, "Ravi Rao")
+    check("groups suit Groq", SmartReplies.suits(group("Ravi", "kal chale?")), true); check("not its secrets", SmartReplies.suits(group("Ravi", "the OTP is 4821")), false)
+    check("no names from a group", SmartReplies.script([group("Asha", "movie?"), Message("Your message, ok, 9:30 PM, Sent to Friends"), group("Ravi", "which one"), group("Asha", "you pick")]),
+          "Friend: movie?\nMe: ok\nAnother friend: which one\nFriend: you pick")
     check("suits Groq", SmartReplies.suits(friend), true)
     for t in ["my password is blue42", "the OTP is 4821", "Flat 50% off, shop now"] { check("stays on the Mac: \(t)", SmartReplies.suits(Message("message, \(t), 9:30 PM, Received from Asha")), false) }
     check("veil", SmartReplies.veil("see https://a.co/b or mail me@x.com, call +91 98765 43210, room 204"), "see (link) or mail (address) call (number), room 204")
